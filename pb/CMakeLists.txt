@@ -10,5 +10,5 @@ target_link_libraries(pb_example PRIVATE pb)
 target_compile_options(pb_example PRIVATE -Wall -Wextra -Wpedantic)
 
 # Later, when src/*.cpp exist:
-#   add_library(pb STATIC src/ds18b20.cpp src/bmp280.cpp src/tlv_frame.cpp)
+#   add_library(pb STATIC src/i2c.cpp src/one_wire.cpp src/weather_station.cpp)
 #   target_include_directories(pb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

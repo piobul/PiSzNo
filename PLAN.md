@@ -15,26 +15,27 @@ Systems and Object-Oriented Programming.
 - [x] `docs/decyzje_projektowe.md` and `docs/protocol.md` added to the repo
 - [x] Root `.gitignore` cleaned up
 - [x] Instructors consulted: shared project accepted by Object-Oriented Programming (while that part is done by
-  one person) and by Network Programming (team of three); `pb` as a dependency of server and client accepted
-- [x] Decision: one TLV frame everywhere (server and client use `pb::TlvFrame`)
-- [x] Decision: LabVIEW runs on the client computer, optionally also on the server computer
+  one person) and by Network Programming (team of three)
+- [x] Decision: UART carries parseable text lines (like `design-lab/week-3`), not TLV; the Linux server converts measurements to TLV frames for `network/`
+- [x] Decision: `TlvFrame` moves out of `pb` into `network/`; `pb` is only for firmware and OOP tests/examples (not a dependency of server/client)
+- [x] Decision: `pb` sensor hierarchy uses `Sensors` as base class with `I2c` and `OneWire` subclasses holding individual sensors (instead of `TemperatureSensor`/`PressureSensor` classes)
+- [x] Decision: LabVIEW is a universal TCP client of the server (can run on the client PC or on the server PC) and covers visualization for both Computer Measurement Systems and Design Lab
 - [x] Fill `pb/library.json`
 - [x] Decision: `Measurement` is a template (`Measurement<T>`)
-- [ ] Decide which type the sensors return (for example `Measurement<int32_t>` as fixed point, or `float`)
+- [x] Decision: final sensor set is `DHT11` (air temperature + humidity), `DS18B20` (1-Wire probe temperature), and `BMP280` (I2C pressure; internal temp used only for compensation)
+- [x] Decision: `Measurement<int32_t>` fixed-point ×100 (for example `2137` = `21.37` °C, `101325` = `1013.25` hPa)
 - [x] C++17 works on the AVR toolchain with `-std=gnu++17` (tested on a test project)
 - [x] Decision: CMake generating Makefiles; the instructor accepts either CMake or Make
-- [ ] Decide the shared server configuration (while building the server)
-- [ ] Decide UART framing (while building the firmware and the server)
+- [x] Decision: shared server configuration (`MEASURE_INTERVAL_MS` and alarm thresholds) + server-side history ring buffer + optional CSV persistence + Unix timestamp from Linux server
+- [x] Decision: TCP uses Request–Response (pull) model (`MEASURE_GET`, `HISTORY_GET`, `CONFIG_GET`, `CONFIG_SET`), not server push
+- [x] Decision: UART text format extends `design-lab/week-3` line with `BMP280: <press> hPa`
 
 ## Phase 1 – `pb` library (Object-Oriented Programming)
 
 - [ ] Skeleton: `CMakeLists.txt`, `.clang-format` check, `examples/main.cpp`
-- [ ] `Measurement` (several constructors, comparison operators)
+- [ ] `Measurement<T>` (fix `= default()` typo, add constructors and comparison operators)
 - [ ] `RingBuffer<T, N>`
-- [ ] `Sensor`, `TemperatureSensor`, `PressureSensor`
-- [ ] Bus interfaces (`OneWireBus`, `I2cBus`) and test doubles
-- [ ] `Ds18b20`, `Bmp280`
-- [ ] `TlvFrame` (encode, decode, checksum)
+- [ ] `Sensors` base class and `I2c` / `OneWire` subclasses (with individual sensors implemented inside them and PC-testable hardware/bus abstraction)
 - [ ] `WeatherStation`
 - [ ] Unit tests on PC
 - [ ] Doxygen comments in headers, lines up to 120 characters
@@ -44,41 +45,41 @@ Systems and Object-Oriented Programming.
 
 ## Phase 2 – firmware
 
-- [ ] Add the C++17 flags to `firmware/platformio.ini`
-- [ ] Replace the Design Lab classes with `pb` classes
-- [ ] Read DS18B20 and BMP280
-- [ ] Write measurements to the SD card
-- [ ] Send TLV frames over UART
-- [ ] 7-segment display, status LEDs, buttons
+- [x] Add the C++17 flags to `firmware/platformio.ini`
+- [ ] Migrate working `design-lab/week-3` modules (DHT11, DS18B20, HD44780 LCD 16x2, SD card/FatFs, SW0 button, Timer0) into `firmware/`
+- [ ] Integrate `pb` classes (`Sensors`, `I2c`, `OneWire`, `RingBuffer`, `Measurement`, `WeatherStation`)
+- [ ] Add `BMP280` (I2C) pressure/temperature sensor driver
+- [ ] Send parseable text measurement lines over UART (for the Linux server)
 
 ## Phase 3 – server (Network Programming)
 
 - [ ] Outline (1 page A4) uploaded to UPEL and approved
+- [ ] Shared TLV frame module in `network/` (encode, decode, length/validation)
 - [ ] Daemon skeleton (background process, PID file, syslog)
-- [ ] Read UART and parse TLV
-- [ ] Shared data with synchronised access
-- [ ] Concurrent TCP server (child processes, signals, timeouts)
+- [ ] Read UART text lines, parse measurements, stamp with Unix time and store in shared history (ring buffer + optional CSV)
+- [ ] Shared data (`latest`, `history`, `config`) with synchronised access (`mmap` + `PTHREAD_PROCESS_SHARED` mutex)
+- [ ] Concurrent TCP server (Request–Response, child processes `fork()`, signals, timeouts)
 - [ ] Multicast discovery
 - [ ] Name resolution with `getaddrinfo`
 - [ ] Documentation (1–2 pages A4, contribution of each person)
 
 ## Phase 4 – console client
 
-- [ ] Find the server by multicast
-- [ ] Show current measurements
+- [ ] Find the server by multicast (or direct address)
+- [ ] Show current measurements (using `network/` TLV module)
 - [ ] Change the shared configuration
 
-## Phase 5 – LabVIEW panel (Computer Measurement Systems)
+## Phase 5 – LabVIEW panel (Computer Measurement Systems + Design Lab visualization)
 
-- [ ] TCP connection to the server, TLV parsing
-- [ ] Charts of temperature and pressure
+- [ ] Universal TCP connection to the server (works on server PC via `127.0.0.1` and on client PC via multicast/IP), TLV Request–Response parsing
+- [ ] Load initial chart history via `HISTORY_GET`, then poll `MEASURE_GET` and plot temperature, humidity and pressure (`DHT11`, `DS18B20`, `BMP280`)
 - [ ] Automatic configuration commands (for example measurement interval)
 - [ ] User manual (`.pdf` or `.docx`)
 
 ## Phase 6 – hardware
 
-- [ ] Complete KiCad schematic of the whole station
-- [ ] PCB layout
+- [x] Initial KiCad schematics and PCB layouts (`hardware/kicad/Week 3`, `Week 4`)
+- [ ] Finalize complete KiCad schematic and PCB layout matching final sensor/pin set (`DHT11`, `DS18B20`, `BMP280` on I2C, SD card, LCD, USB-C/CH340N)
 
 ## Phase 7 – handover
 

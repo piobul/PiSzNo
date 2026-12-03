@@ -5,26 +5,21 @@ skinparam classAttributeIconSize 0
 set namespaceSeparator ::
 
 package pb {
-  abstract class Sensor {
-    + {abstract} read(Measurement&) : bool
+  abstract class Sensors {
+    + {abstract} init() : bool
+    + {abstract} read() : bool
     + name() : const char*
-    + ~Sensor()
+    + ~Sensors()
   }
-  abstract class TemperatureSensor {
-    + setOffset(float) : bool
-    + offset() : float
+  class I2c {
+    + init() : bool
+    + read() : bool
+    + readBmp280Pressure() : Measurement<int32_t>
   }
-  abstract class PressureSensor {
-    + setSeaLevel(float) : bool
-  }
-  class Ds18b20 {
-    + Ds18b20()
-    + Ds18b20(OneWireBus&, uint8_t pin)
-  }
-  class Bmp280 {
-    + Bmp280()
-    + Bmp280(I2cBus&)
-    + Bmp280(I2cBus&, uint8_t address)
+  class OneWire {
+    + init() : bool
+    + read() : bool
+    + readDs18b20Temp() : Measurement<int32_t>
   }
   class "Measurement<T>" as Measurement {
     + Measurement()
@@ -43,23 +38,17 @@ package pb {
     + operator[](size_t) : T&
     + size() : size_t
   }
-  class TlvFrame {
-    + encode(Measurement, uint8_t*, size_t) : size_t
-    + decode(uint8_t*, size_t, Measurement&) : bool
-  }
   class WeatherStation {
-    + addSensor(Sensor*) : bool
+    + addSensors(Sensors*) : bool
     + sample() : bool
   }
 }
 
-Sensor <|-- TemperatureSensor
-Sensor <|-- PressureSensor
-TemperatureSensor <|-- Ds18b20
-PressureSensor <|-- Bmp280
-WeatherStation o-- Sensor : uses
+Sensors <|-- I2c
+Sensors <|-- OneWire
+WeatherStation o-- Sensors : uses
 WeatherStation *-- RingBuffer : contains
 RingBuffer ..> Measurement : stores
-TlvFrame ..> Measurement : encodes
+Sensors ..> Measurement : produces
 
 @enduml

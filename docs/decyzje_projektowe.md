@@ -1,6 +1,6 @@
 # Design decisions (decyzje projektowe)
 
-Last update: 2026-11-14. Move an item to "Decided" when the team agrees.
+Last update: 2026-12-03. Move an item to "Decided" when the team agrees.
 
 ## Decided
 
@@ -10,35 +10,41 @@ Last update: 2026-11-14. Move an item to "Decided" when the team agrees.
 - Firmware is built with PlatformIO, opened from the `firmware/` folder.
 - The firmware uses `pb` through `lib_deps = symlink://../pb` (tested on Windows).
 - PC code (`pb`, server, client) is built with CMake, which generates Makefiles (root `CMakeLists.txt` still
-  to be written). The Object-Oriented Programming instructor accepts either CMake or Make.
+  to cover `network/`). The Object-Oriented Programming instructor accepts either CMake or Make.
 - `Measurement` in `pb` is a template (`Measurement<T>`).
 - The project uses C++17. On the AVR toolchain it needs `build_unflags = -std=gnu++11` and
   `build_flags = -std=gnu++17` in `platformio.ini` (tested on a test project).
-- The Object-Oriented Programming part (`pb/`) is a separate project with its own README.
+- The Object-Oriented Programming part (`pb/`) is a separate project for the microcontroller and PC tests/examples;
+  `network/` (server and console client) does not depend on `pb`.
+- `pb` sensor hierarchy (after OOP instructor feedback): `Sensors` base class with `I2c` and `OneWire` subclasses
+  handling individual sensors internally (no separate `TemperatureSensor` / `PressureSensor` classes and no `TlvFrame` in `pb`).
 - Server is written in C++ and runs on Linux.
-- Board and server communicate over UART. The Ethernet (RJ45) module is dropped.
-- LabVIEW is a TCP client of the server. It runs on the client computer; if time allows, also on the server
-  computer (the same program with a different server address).
+- Board and server communicate over UART using easy-to-parse text lines (based on `design-lab/week-3`), not TLV.
+  The Ethernet (RJ45) module is dropped.
+- The Linux server parses incoming UART lines and packages measurements into binary TLV frames (`network/`) for
+  Network Programming clients.
+- LabVIEW is a universal TCP client of the server (using TLV frames). It can run both on the client computer
+  (via server IP / multicast discovery) and on the server computer (`127.0.0.1`), and covers visualization for
+  both Computer Measurement Systems and Design Lab.
 - Idea for LabVIEW: send configuration commands automatically (for example measurement interval).
-- One TLV frame is used everywhere; the server and the console client use `pb::TlvFrame`.
 - `monitor_port` in `platformio.ini` is set by hand for now; automatic selection is a later goal.
 - Instructors (as reported by PB): a shared project is accepted by Object-Oriented Programming while that part
-  is done by one person, and by Network Programming for a team of three. Using `pb` as a dependency of the
-  server and client is accepted.
+  is done by one person, and by Network Programming for a team of three.
+- Hardware/peripherals baseline: `DHT11` (air temperature & humidity), `DS18B20` (1-Wire temperature probe),
+  `BMP280` (I2C atmospheric pressure only; internal temperature used only for compensation),
+  `LCD 16x2 HD44780`, `SD card` via SPI/FatFs, `SW0` button.
+- Sensor numeric type: `Measurement<int32_t>` using fixed-point ×100 (avoids AVR FPU overhead and matches TLV `i32`).
+- Timestamp source: Linux server Unix time (`time(nullptr)`) assigned on UART line receipt (no RTC on board).
+- UART text line format: extends `design-lab/week-3` with `BMP280: <press> hPa` (`[YYYY-MM-DD HH:MM:SS] DHT11: ... | Sonda: ... | BMP280: ... hPa`).
+- TCP communication model: strict Request–Response (pull) initiated by clients (`MEASURE_GET`, `HISTORY_GET`, `CONFIG_GET`, `CONFIG_SET`), one TLV reply frame per request.
+- History retention for LabVIEW charts: server keeps a ring buffer in `SharedState` (`mmap`) plus optional CSV file persistence across server restarts.
+- Shared server configuration: `MEASURE_INTERVAL_MS`, `TEMP_MAX_X100`, `TEMP_MIN_X100`, `PRESS_MIN_X100`, `HUM_MAX_X100` (see `docs/protocol.md`).
 
-## To be decided during implementation
+## To be decided later
 
 | Topic | Note |
 |---|---|
-| Shared server configuration | which values clients can change; decided while building the server |
-| UART framing | start marker and checksum; decided while building firmware and server |
 | Automatic serial port | later; options: no `monitor_port`, per-user file, USB identifiers |
-
-## Open
-
-| Topic | Options | Note |
-|---|---|---|
-| Type returned by sensors | `Measurement<int32_t>` (fixed point) / `Measurement<float>` | decide with the first sensor class |
 
 ## Questions still open
 
@@ -47,5 +53,5 @@ Last update: 2026-11-14. Move an item to "Decided" when the team agrees.
 
 ## If the TLV format changes, update
 
-`pb::TlvFrame`, firmware, server, console client, LabVIEW parser, `docs/protocol.md`,
+`network/` TLV module, server, console client, LabVIEW parser, `docs/protocol.md`,
 Network Programming documentation.

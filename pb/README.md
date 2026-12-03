@@ -1,24 +1,22 @@
-# pb – C++ library for sensors, buffers and TLV frames
+# pb – C++ library for sensors and measurement buffers
 
 Project for the Object-Oriented Programming course. Author: PB (namespace `pb`).
 
-The library is meant for embedded use (ATmega328) and also compiles on a PC. It models the sensors of
-the PiSzNo weather station, stores measurements in a ring buffer and encodes them into binary TLV frames.
+The library is meant for embedded use (ATmega328PB / ATmega328) and also compiles on a PC for unit tests and examples.
+It models the sensor buses/groups of the PiSzNo weather station and stores measurements in a compile-time ring buffer.
 
 TODO: 1–2 sentences about possible uses outside this project.
 
-## Classes (planned, not implemented yet)
+## Classes (planned, partially skeletonized)
 
 | Class | Role |
 |---|---|
-| `Sensor` | Abstract sensor interface |
-| `TemperatureSensor`, `PressureSensor` | Abstract classes for sensor kinds |
-| `Ds18b20`, `Bmp280` | Concrete sensors |
-| `OneWireBus`, `I2cBus` | Hardware access interfaces that can be replaced by test doubles |
-| `Measurement<T>` | One measurement value with optional timestamp; template over the number type |
+| `Sensors` | Abstract base class for sensor groups/buses |
+| `I2c` | Subclass handling I2C sensors (`BMP280` atmospheric pressure, fixed-point ×100) |
+| `OneWire` | Subclass handling 1-Wire sensors (`DS18B20` probe temperature, fixed-point ×100) |
+| `Measurement<T>` | One measurement value with optional timestamp; sensors use `Measurement<int32_t>` (×100) |
 | `RingBuffer<T, N>` | Ring buffer with size known at compile time |
-| `TlvFrame` | Encoding and decoding of TLV frames |
-| `WeatherStation` | Collects sensors and holds the measurement buffer |
+| `WeatherStation` | Collects `Sensors` instances and holds the measurement buffer |
 
 Class diagram: `docs/class_diagram.puml`.
 
@@ -27,7 +25,7 @@ Class diagram: `docs/class_diagram.puml`.
 - All classes live in `namespace pb`.
 - Classes never print or read from standard input; output is done only in `examples/main.cpp`.
 - No exceptions and no STL on the microcontroller; setters return `bool`.
-- No microcontroller-specific headers inside the library, hardware is reached through the bus classes.
+- No microcontroller-specific headers inside the core library logic; hardware access is isolated so it can be tested on PC.
 - Doxygen comments only in `.hpp` files.
 
 ## Building
