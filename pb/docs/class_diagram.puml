@@ -20,6 +20,8 @@ package pb {
     + init() : bool
     + read() : bool
     + readDs18b20Temp() : Measurement<int32_t>
+    + readDht11Temp() : Measurement<int32_t>
+    + readDht11Hum() : Measurement<int32_t>
   }
   class "Measurement<T>" as Measurement {
     + Measurement()

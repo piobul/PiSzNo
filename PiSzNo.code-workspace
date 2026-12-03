@@ -7,6 +7,10 @@
     {
       "name": "pb",
       "path": "pb"
+    },
+    {
+      "name": "Caly folder",
+      "path": "."
     }
   ]
 }

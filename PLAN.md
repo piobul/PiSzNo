@@ -18,7 +18,7 @@ Systems and Object-Oriented Programming.
   one person) and by Network Programming (team of three)
 - [x] Decision: UART carries parseable text lines (like `design-lab/week-3`), not TLV; the Linux server converts measurements to TLV frames for `network/`
 - [x] Decision: `TlvFrame` moves out of `pb` into `network/`; `pb` is only for firmware and OOP tests/examples (not a dependency of server/client)
-- [x] Decision: `pb` sensor hierarchy uses `Sensors` as base class with `I2c` and `OneWire` subclasses holding individual sensors (instead of `TemperatureSensor`/`PressureSensor` classes)
+- [x] Decision: `pb` sensor hierarchy uses `Sensors` as base class with `I2c` (`BMP280`) and `OneWire` (`DS18B20`, `DHT11` on separate pins) subclasses holding individual sensors (instead of `TemperatureSensor`/`PressureSensor` classes)
 - [x] Decision: LabVIEW is a universal TCP client of the server (can run on the client PC or on the server PC) and covers visualization for both Computer Measurement Systems and Design Lab
 - [x] Fill `pb/library.json`
 - [x] Decision: `Measurement` is a template (`Measurement<T>`)
@@ -76,10 +76,11 @@ Systems and Object-Oriented Programming.
 - [ ] Automatic configuration commands (for example measurement interval)
 - [ ] User manual (`.pdf` or `.docx`)
 
-## Phase 6 – hardware
+## Phase 6 – hardware (breadboard + KiCad)
 
+- [ ] Breadboard wiring & passive components (LCD contrast potentiometer, backlight resistor, 1-Wire/DHT11 pull-ups, BMP280 3.3 V / I2C level check, SD pull-ups/decoupling)
 - [x] Initial KiCad schematics and PCB layouts (`hardware/kicad/Week 3`, `Week 4`)
-- [ ] Finalize complete KiCad schematic and PCB layout matching final sensor/pin set (`DHT11`, `DS18B20`, `BMP280` on I2C, SD card, LCD, USB-C/CH340N)
+- [ ] Finalize KiCad schematic and PCB layout for Design Lab submission (separate non-fabricated deliverable)
 
 ## Phase 7 – handover
 

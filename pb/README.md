@@ -13,7 +13,7 @@ TODO: 1–2 sentences about possible uses outside this project.
 |---|---|
 | `Sensors` | Abstract base class for sensor groups/buses |
 | `I2c` | Subclass handling I2C sensors (`BMP280` atmospheric pressure, fixed-point ×100) |
-| `OneWire` | Subclass handling 1-Wire sensors (`DS18B20` probe temperature, fixed-point ×100) |
+| `OneWire` | Subclass handling 1-Wire / single-pin sensors (`DS18B20` and `DHT11` on separate pins, fixed-point ×100) |
 | `Measurement<T>` | One measurement value with optional timestamp; sensors use `Measurement<int32_t>` (×100) |
 | `RingBuffer<T, N>` | Ring buffer with size known at compile time |
 | `WeatherStation` | Collects `Sensors` instances and holds the measurement buffer |
