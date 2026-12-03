@@ -20,12 +20,11 @@ pb/.vscode/
 *-backups/
 _autosave-*
 *.kicad_prl
+*.lck
+~*.lck
+*.bak
+.history/
 fp-info-cache
 
 # LabVIEW
 *.lvlps
-hardware/kicad/Week 3/Design lab/.history
-hardware/kicad/Week 3/Design lab/.history
-hardware/kicad/Week 4/Design lab/.history
-hardware/kicad/Week 4/Design lab/~Design lab.kicad_pro.lck
-hardware/kicad/Week 4/Design lab/Design lab.kicad_pro
