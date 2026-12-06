@@ -16,7 +16,7 @@ template <typename T>
 class Measurement {
 public:
     /** @brief Creates a measurement with value 0 and timestamp 0 */
-    constexpr Measurement() = default();
+    constexpr Measurement() = default;
 
     /**
      *  @brief Creates a measurement with the given value and timestamp 0
@@ -37,7 +37,35 @@ public:
     /** @brief Returns the timestamp */
     constexpr uint32_t timestamp() const { return timestamp_; }
 
-    //  TODO: operators
+    /** @brief Checks equality with another measurement */
+    constexpr bool operator==(const Measurement& other) const {
+        return value_ == other.value_;
+    }
+
+    /** @brief Checks inequality with another measurement */
+    constexpr bool operator!=(const Measurement& other) const {
+        return value_ != other.value_;
+    }
+
+    /** @brief Compares measured values (less than) */
+    constexpr bool operator<(const Measurement& other) const {
+        return value_ < other.value_;
+    }
+
+    /** @brief Compares measured values (more than) */
+    constexpr bool operator>(const Measurement& other) const {
+        return value_ > other.value_;
+    }
+
+    /** @brief Compares measured values (less than or equal to) */
+    constexpr bool operator<=(const Measurement& other) const {
+        return value_ <= other.value_;
+    }
+
+    /** @brief Compares measured values (more than or equal to) */
+    constexpr bool operator>=(const Measurement& other) const {
+        return value_ >= other.value_;
+    }
 
 private:
     T value_ {};
