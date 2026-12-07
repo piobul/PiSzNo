@@ -6,15 +6,15 @@ namespace pb {
 
 /**
  *  @brief One measurement value with an optional timestamp
- *  
+ *
  *  The class is a small value type: it is created once and then only read
- * 
+ *
  *  @tparam T number type of the value, for example int32_t (fixed point) or float
-*/
+ */
 
 template <typename T>
 class Measurement {
-public:
+   public:
     /** @brief Creates a measurement with value 0 and timestamp 0 */
     constexpr Measurement() = default;
 
@@ -37,39 +37,31 @@ public:
     /** @brief Returns the timestamp */
     constexpr uint32_t timestamp() const { return timestamp_; }
 
-    /** @brief Checks equality with another measurement */
-    constexpr bool operator==(const Measurement& other) const {
-        return value_ == other.value_;
-    }
+    /**
+     * @brief Checks equality with another measurement
+     *
+     * Timestamp is ignored, because we need to check values only
+     */
+    constexpr bool operator==(const Measurement& other) const { return value_ == other.value_; }
 
     /** @brief Checks inequality with another measurement */
-    constexpr bool operator!=(const Measurement& other) const {
-        return value_ != other.value_;
-    }
+    constexpr bool operator!=(const Measurement& other) const { return value_ != other.value_; }
 
     /** @brief Compares measured values (less than) */
-    constexpr bool operator<(const Measurement& other) const {
-        return value_ < other.value_;
-    }
+    constexpr bool operator<(const Measurement& other) const { return value_ < other.value_; }
 
     /** @brief Compares measured values (more than) */
-    constexpr bool operator>(const Measurement& other) const {
-        return value_ > other.value_;
-    }
+    constexpr bool operator>(const Measurement& other) const { return value_ > other.value_; }
 
     /** @brief Compares measured values (less than or equal to) */
-    constexpr bool operator<=(const Measurement& other) const {
-        return value_ <= other.value_;
-    }
+    constexpr bool operator<=(const Measurement& other) const { return value_ <= other.value_; }
 
     /** @brief Compares measured values (more than or equal to) */
-    constexpr bool operator>=(const Measurement& other) const {
-        return value_ >= other.value_;
-    }
+    constexpr bool operator>=(const Measurement& other) const { return value_ >= other.value_; }
 
-private:
-    T value_ {};
-    uint32_t timestamp_ {0};
+   private:
+    T value_{};
+    uint32_t timestamp_{0};
 };
 
-}   // namespace pb
+}  // namespace pb
