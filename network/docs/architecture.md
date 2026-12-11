@@ -153,11 +153,16 @@ Zamiast rozsyłania ramek „w ciemno”, serwer **odpowiada wyłącznie na żą
 
 ---
 
-## 8. Proponowany podział prac (zespół 3-osobowy – Programowanie sieciowe)
+## 8. Podział prac (zespół 3-osobowy – Programowanie sieciowe)
 
-1. **Osoba 1 – Moduł TLV, parser UART, tryb demona i IPC (`SharedState`):**
-   - `network/common/` (`tlv`, `protocol_defs`), `daemon`, `shared_state` (bufor historii + opcjonalny CSV), `uart_reader`, `CMakeLists.txt`.
-2. **Osoba 2 – Serwer sieciowy (TCP + Multicast + sygnały):**
-   - `tcp_server` (`getaddrinfo`, `poll`, `fork`, `SIGCHLD`, timeouty, obsługa żądań `MEASURE_GET`/`HISTORY_GET`/`CONFIG_*`) oraz `multicast` (`DISCOVER`/`ANNOUNCE`).
-3. **Osoba 3 – Klient konsolowy i dokumentacja końcowa:**
-   - `network/client/` (`discovery`, `client`, CLI z widokiem bieżącym, podglądem historii i edycją konfiguracji), testy integracyjne oraz dokumentacja na UPEL (konspekt + dokumentacja końcowa).
+Podział jest równy i taki sam jak w konspekcie (`konspekt.md`):
+
+1. **Norbert S.** – demon (daemonizacja, PID, `syslog`, sygnały), serwer TCP (`getaddrinfo`, `poll`, `fork`,
+   `SIGCHLD`, limity czasu, obsługa żądań `MEASURE_GET` / `HISTORY_GET` / `CONFIG_*`), odpowiedzi multicast
+   (`DISCOVER` → `ANNOUNCE`).
+2. **Piotr B.** – moduł TLV (`network/common`: `tlv`, `protocol_defs`), odczyt i parser UART z trybem testowym
+   (`uart_reader`), pamięć współdzielona (`shared_state`: `mmap`, mutex międzyprocesowy, bufor historii, konfiguracja).
+3. **Szczepan P.** – klient konsolowy (`network/client/`: wykrywanie serwera, `getaddrinfo`, podgląd pomiarów
+   i historii, zmiana konfiguracji), `CMakeLists.txt`, testy integracyjne.
+
+Wspólnie: specyfikacja protokołu (`docs/protocol.md`). Każdy testuje i opisuje własny zakres w dokumentacji końcowej.
