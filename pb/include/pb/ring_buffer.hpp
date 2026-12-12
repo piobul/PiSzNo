@@ -53,8 +53,16 @@ class RingBuffer {
      * @return Always returns true because overflow overwrites the oldest entry.
      */
     bool push(const T& item) {
-        (void)item;
-        return false;
+        buffer_[tail_] = item;
+        tail_ = (tail_ + 1) % N;
+
+        if (count_ == N) {
+            head_ = (head_ + 1) % N;
+        } else {
+            ++count_;
+        }
+
+        return true;
     }
 
     /**
@@ -64,8 +72,15 @@ class RingBuffer {
      * @return true if an element was retrieved, false if the buffer was empty.
      */
     bool pop(T& out) {
-        (void)out;
-        return false;
+        if (count_ == 0) {
+            return false;
+        }
+
+        out = buffer_[head_];
+        head_ = (head_ + 1) % N;
+        --count_;
+
+        return true;
     }
 
     /**
@@ -79,8 +94,7 @@ class RingBuffer {
      * @return Mutable reference to the requested element.
      */
     T& operator[](size_t index) {
-        (void)index;
-        return buffer_[0];
+        return buffer_[(head_ + index) % N];
     }
 
     /**
@@ -94,8 +108,7 @@ class RingBuffer {
      * @return Const reference to the requested element.
      */
     const T& operator[](size_t index) const {
-        (void)index;
-        return buffer_[0];
+        return buffer_[(head_ + index) % N];
     }
 
     /**
