@@ -21,6 +21,12 @@ target_link_libraries(pb_test_buses PRIVATE pb)
 target_compile_options(pb_test_buses PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME BusesTest COMMAND pb_test_buses)
 
+add_executable(pb_test_sensors tests/test_sensors.cpp)
+target_include_directories(pb_test_sensors PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(pb_test_sensors PRIVATE pb)
+target_compile_options(pb_test_sensors PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME SensorsTest COMMAND pb_test_sensors)
+
 # Later, when src/*.cpp exist:
 #   add_library(pb STATIC src/i2c.cpp src/one_wire.cpp src/weather_station.cpp)
 #   target_include_directories(pb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
