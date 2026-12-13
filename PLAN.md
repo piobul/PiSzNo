@@ -2,9 +2,8 @@
 
 Update the checkboxes as work is done.
 
-Deadlines: Network Programming final submission about 22 January 2027 (from memory, confirm on UPEL).
-TODO: check the earlier deadline of the Network Programming outline, and the dates for Computer Measurement
-Systems and Object-Oriented Programming.
+Deadlines: Network Programming outline on UPEL by 18 December 2026, final submission on UPEL by 28 January 2027
+(from the 2026 grading rules). TODO: dates for Computer Measurement Systems and Object-Oriented Programming.
 
 ## Phase 0 – decisions and foundation
 
@@ -32,14 +31,43 @@ Systems and Object-Oriented Programming.
 
 ## Phase 1 – `pb` library (Object-Oriented Programming)
 
-- [ ] Skeleton: `CMakeLists.txt`, `.clang-format` check, `examples/main.cpp`
-- [ ] `Measurement<T>` (fix `= default()` typo, add constructors and comparison operators)
-- [ ] `RingBuffer<T, N>`
-- [ ] `Sensors` base class and `I2c` / `OneWire` subclasses (with individual sensors implemented inside them and PC-testable hardware/bus abstraction)
-- [ ] `WeatherStation`
+Work happens on the branch `JPO_pb_library`; merge it into `main` when the classes are ready.
+Decisions for this phase are in `docs/decyzje_projektowe.md` (section "`pb` library").
+
+- [x] Skeleton: `CMakeLists.txt`, `.clang-format` check, `examples/main.cpp`
+- [x] `Measurement<T>` (constructors and comparison operators)
+  - [ ] Remove the blank line between the Doxygen block and `template`
+  - [ ] Add `pb/tests/test_measurement.cpp` (constructors and all six operators)
+- [x] `RingBuffer<T, N>` (first version with tests)
+  - [ ] `push` returns `true` only when nothing was overwritten; update Doxygen and tests
+  - [ ] Add `bool get(size_t index, T& out) const` (`false` when `index >= size()`) with tests
+  - [ ] Replace `% N` with a conditional wrap (`if (++i == N) i = 0;`), cheaper on AVR
+- [x] Hardware interfaces `I2cBus`, `OneWireBus`, `DigitalPin` (`bus.hpp`) with mock buses in
+  `pb/tests/mock_buses.hpp`
+  - [ ] Ask the instructor whether pure interfaces need two constructors; describe it in the report
+  - [ ] Document in `DigitalPin::measurePulseUs` that 0 means timeout (0 is also a possible pulse width)
+- [x] `Sensors` abstract base class (`init`, `read`, `readings`, `name`), tested with `DummySensor`
+- [ ] Fix the AVR link error (`undefined reference to operator delete(void*, unsigned int)`): add empty
+  `operator delete(void*)` and `operator delete(void*, unsigned int)` to the firmware and keep the virtual
+  destructors; then build `firmware/` with a `pb` class that has a vtable
+- [ ] `I2c` subclass (BMP280, pressure in Pa) with tests on `MockI2cBus`
+- [ ] `OneWire` subclass (DS18B20 and DHT11) with tests on `MockOneWireBus` and `MockDigitalPin`
+- [ ] A second constructor in every class (`I2c`, `OneWire`, `WeatherStation`; `Sensors` and `RingBuffer` have two)
+- [ ] `WeatherStation`: samples all sensors through `read()` and `readings()` and keeps the last N readings in a
+  `RingBuffer` (the timestamp of a `Measurement` is 0 on the microcontroller, an element takes 8 bytes, keep this in
+  mind when choosing `N`)
 - [ ] Unit tests on PC
+  - [ ] Tests must not vanish in a Release build (`-DNDEBUG` removes `assert`): `#undef NDEBUG` before
+    `<assert.h>` in every test file, or an own `CHECK` macro
+  - [ ] In `pb/CMakeLists.txt` add tests with one function or `foreach` loop instead of copied blocks
 - [ ] Doxygen comments in headers, lines up to 120 characters
-- [ ] Class diagram matches the code (`pb/docs/class_diagram.puml`)
+  - [ ] Fix typos: `meaasures` and `occured` (`bus.hpp`), `floatin-point` (`sensors.hpp`), `default-constructble`,
+    `count -1`, `INserts` (`ring_buffer.hpp`)
+  - [ ] Use one include-guard style in all headers (`#pragma once` or `#ifndef`)
+  - [ ] Remove blank lines between a Doxygen block and its declaration (`DigitalPin` in `bus.hpp`)
+- [x] Class diagram matches the code (`pb/docs/class_diagram.puml`; constructors of `I2c`, `OneWire` and
+  `WeatherStation` are proposals, check them when the classes are written)
+- [x] Update `pb/README.md` (class table, build and test commands)
 - [ ] Library runs on the microcontroller (live demo or recording)
 - [ ] Report (PDF, two minutes to read)
 
@@ -53,7 +81,7 @@ Systems and Object-Oriented Programming.
 
 ## Phase 3 – server (Network Programming)
 
-- [ ] Outline (1 page A4) uploaded to UPEL and approved
+- [ ] Outline (1 page A4) uploaded to UPEL by 18 December 2026 and approved
 - [ ] Shared TLV frame module in `network/` (encode, decode, length/validation)
 - [ ] Daemon skeleton (background process, PID file, syslog)
 - [ ] Read UART text lines, parse measurements, stamp with Unix time and store in shared history (ring buffer + optional CSV)

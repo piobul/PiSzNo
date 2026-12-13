@@ -1,6 +1,6 @@
 # Design decisions (decyzje projektowe)
 
-Last update: 2026-12-03. Move an item to "Decided" when the team agrees.
+Last update: 2026-12-13. Move an item to "Decided" when the team agrees.
 
 ## Decided
 
@@ -41,17 +41,37 @@ Last update: 2026-12-03. Move an item to "Decided" when the team agrees.
 - TCP communication model: strict Request–Response (pull) initiated by clients (`MEASURE_GET`, `HISTORY_GET`, `CONFIG_GET`, `CONFIG_SET`), one TLV reply frame per request.
 - History retention for LabVIEW charts: server keeps a ring buffer in `SharedState` (`mmap`) plus optional CSV file persistence across server restarts.
 - Shared server configuration: `MEASURE_INTERVAL_MS`, `TEMP_MAX_X100`, `TEMP_MIN_X100`, `PRESS_MIN_X100`, `HUM_MAX_X100` (see `docs/protocol.md`).
+- Network Programming deadlines (2026 grading rules): outline on UPEL by 18 December 2026, final submission by
+  28 January 2027.
+
+### `pb` library (2026-12-13)
+
+- Hardware access goes through the interfaces `I2cBus`, `OneWireBus` and `DigitalPin` (`bus.hpp`), passed to the
+  sensor classes; the microcontroller implements them, the PC tests use mock buses (`tests/mock_buses.hpp`).
+- `Sensors` gives polymorphic access to results through the virtual `readings(Measurement<int32_t>*, size_t)`;
+  the order of values is documented by each subclass.
+- AVR link fix: `Sensors` and the bus interfaces keep their virtual destructors, and the firmware defines empty
+  `operator delete(void*)` and `operator delete(void*, unsigned int)`. There is no heap on the microcontroller and
+  the Arduino core, which normally provides them, is not used.
+- `RingBuffer::push` returns `bool`: `true` when the element was stored without loss, `false` when the oldest
+  element was overwritten.
+- `RingBuffer` has a checked access `bool get(size_t index, T& out) const` next to the unchecked `operator[]`.
+- On the microcontroller `Measurement` keeps its timestamp field set to 0, because the server stamps the
+  measurements. One `Measurement<int32_t>` takes 8 bytes.
+- On the microcontroller `WeatherStation` samples all its sensors and keeps the last N readings in a `RingBuffer`.
 
 ## To be decided later
 
 | Topic | Note |
 |---|---|
 | Automatic serial port | later; options: no `monitor_port`, per-user file, USB identifiers |
+| Exact use of the ring buffer in the firmware | for example an SD write queue or an average of the last N readings; decided when the firmware is written |
 
 ## Questions still open
 
-- **Network Programming:** confirm the exact deadlines on UPEL (outline and final submission; the final one
-  is remembered as about 22 January 2027).
+- **Object-Oriented Programming:** do pure interfaces (`I2cBus`, `OneWireBus`, `DigitalPin`) need two
+  constructors, like the other classes? If the answer is yes, add a protected second constructor; if not,
+  explain in the report that an interface has no data to initialise.
 
 ## If the TLV format changes, update
 

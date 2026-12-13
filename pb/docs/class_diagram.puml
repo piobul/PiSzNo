@@ -8,20 +8,47 @@ package pb {
   abstract class Sensors {
     + {abstract} init() : bool
     + {abstract} read() : bool
+    + {abstract} readings(Measurement<int32_t>*, size_t) : size_t
     + name() : const char*
     + ~Sensors()
+    # Sensors()
+    # Sensors(const char*)
   }
   class I2c {
+    + I2c(I2cBus&)
+    + I2c(I2cBus&, uint8_t address)
     + init() : bool
     + read() : bool
+    + readings(Measurement<int32_t>*, size_t) : size_t
     + readBmp280Pressure() : Measurement<int32_t>
   }
   class OneWire {
+    + OneWire(OneWireBus&)
+    + OneWire(OneWireBus&, DigitalPin&)
     + init() : bool
     + read() : bool
+    + readings(Measurement<int32_t>*, size_t) : size_t
     + readDs18b20Temp() : Measurement<int32_t>
     + readDht11Temp() : Measurement<int32_t>
     + readDht11Hum() : Measurement<int32_t>
+  }
+  abstract class I2cBus {
+    + {abstract} writeRegister(uint8_t, uint8_t, uint8_t) : bool
+    + {abstract} readRegisters(uint8_t, uint8_t, uint8_t*, size_t) : bool
+    + ~I2cBus()
+  }
+  abstract class OneWireBus {
+    + {abstract} reset() : bool
+    + {abstract} writeByte(uint8_t)
+    + {abstract} readByte() : uint8_t
+    + ~OneWireBus()
+  }
+  abstract class DigitalPin {
+    + {abstract} writeLow()
+    + {abstract} release()
+    + {abstract} delayUs(uint32_t)
+    + {abstract} measurePulseUs(bool, uint32_t) : uint32_t
+    + ~DigitalPin()
   }
   class "Measurement<T>" as Measurement {
     + Measurement()
@@ -35,12 +62,22 @@ package pb {
     + operator>=(const Measurement&) : bool
   }
   class "RingBuffer<T, N>" as RingBuffer {
-    + push(T) : bool
+    + RingBuffer()
+    + RingBuffer(const T*, size_t)
+    + push(const T&) : bool
     + pop(T&) : bool
+    + get(size_t, T&) : bool
     + operator[](size_t) : T&
+    + operator[](size_t) const : const T&
     + size() : size_t
+    + capacity() : size_t
+    + empty() : bool
+    + full() : bool
+    + clear()
   }
   class WeatherStation {
+    + WeatherStation()
+    + WeatherStation(Sensors*)
     + addSensors(Sensors*) : bool
     + sample() : bool
   }
@@ -48,6 +85,9 @@ package pb {
 
 Sensors <|-- I2c
 Sensors <|-- OneWire
+I2c o-- I2cBus : uses
+OneWire o-- OneWireBus : uses
+OneWire o-- DigitalPin : uses
 WeatherStation o-- Sensors : uses
 WeatherStation *-- RingBuffer : contains
 RingBuffer ..> Measurement : stores
