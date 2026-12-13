@@ -10,22 +10,30 @@ target_link_libraries(pb_example PRIVATE pb)
 target_compile_options(pb_example PRIVATE -Wall -Wextra -Wpedantic)
 
 # Unit tests (CTest)
-add_executable(pb_test_ring_buffer tests/test_ring_buffer.cpp)
-target_link_libraries(pb_test_ring_buffer PRIVATE pb)
-target_compile_options(pb_test_ring_buffer PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME RingBufferTest COMMAND pb_test_ring_buffer)
+set(PB_TESTS
+    measurement
+    ring_buffer
+    buses
+    sensors
+)
 
-add_executable(pb_test_buses tests/test_buses.cpp)
-target_include_directories(pb_test_buses PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-target_link_libraries(pb_test_buses PRIVATE pb)
-target_compile_options(pb_test_buses PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME BusesTest COMMAND pb_test_buses)
+foreach(TEST_NAME IN LISTS PB_TESTS)
+    set(TARGET_NAME "pb_test_${TEST_NAME}")
+    add_executable(${TARGET_NAME} "tests/test_${TEST_NAME}.cpp")
+    target_include_directories(${TARGET_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+    target_link_libraries(${TARGET_NAME} PRIVATE pb)
+    target_compile_options(${TARGET_NAME} PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wconversion
+        -Wshadow
+        -Wnon-virtual-dtor
+        -Woverloaded-virtual
+    )
+    add_test(NAME ${TARGET_NAME} COMMAND ${TARGET_NAME})
+endforeach()
 
-add_executable(pb_test_sensors tests/test_sensors.cpp)
-target_include_directories(pb_test_sensors PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
-target_link_libraries(pb_test_sensors PRIVATE pb)
-target_compile_options(pb_test_sensors PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME SensorsTest COMMAND pb_test_sensors)
 
 # Later, when src/*.cpp exist:
 #   add_library(pb STATIC src/i2c.cpp src/one_wire.cpp src/weather_station.cpp)

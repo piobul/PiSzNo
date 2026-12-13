@@ -75,7 +75,7 @@ class OneWireBus {
  * @brief Abstract interface for a single-wire digital GPIO line with pulse timing.
  *
  * Used by proprietary single-wire protocols such as DHT11, where the host drives
- * a start pulse and then meaasures the duration of high/low response pulses in
+ * a start pulse and then measures the duration of high/low response pulses in
  * microseconds.
  */
 class DigitalPin {
@@ -103,7 +103,7 @@ class DigitalPin {
      *
      * @param level Expected logic level (true for HIGH, false for LOW).
      * @param timeoutUs Maximum wait time in microseconds before aborting.
-     * @return Measured pulse width in microseconds, or 0 if a timeout occured.
+     * @return Measured pulse width in microseconds, or 0 if a timeout ocured.
      */
     virtual uint32_t measurePulseUs(bool level, uint32_t timeoutUs) = 0;
 };
