@@ -1,5 +1,4 @@
-#ifndef PB_SENSORS_HPP
-#define PB_SENSORS_HPP
+#pragma once
 
 #include <stddef.h>
 
@@ -12,7 +11,7 @@ namespace pb {
  *
  * Provides a uniform polymorphic interface for initializing hardware,
  * triggering measurements, and retrieving scaled integer readings without
- * dynamic memory allocation or floatin-point arithmetic.
+ * dynamic memory allocation or floating-point arithmetic.
  */
 class Sensors {
    public:
@@ -67,5 +66,3 @@ class Sensors {
 };
 
 }  // namespace pb
-
-#endif  // PB_SENSORS_HPP

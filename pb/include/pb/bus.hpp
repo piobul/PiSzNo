@@ -1,5 +1,4 @@
-#ifndef PB_BUS_HPP
-#define PB_BUS_HPP
+#pragma once
 
 #include <stddef.h>
 #include <stdint.h>
@@ -79,7 +78,6 @@ class OneWireBus {
  * a start pulse and then meaasures the duration of high/low response pulses in
  * microseconds.
  */
-
 class DigitalPin {
    public:
     /** @brief Virtual destructor for safe polymorphic deletion. */
@@ -111,5 +109,3 @@ class DigitalPin {
 };
 
 }  // namespace pb
-
-#endif  // PB_BUS_HPP

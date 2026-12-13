@@ -1,5 +1,4 @@
-#ifndef PB_TESTS_MOCK_BUSES_HPP
-#define PB_TESTS_MOCK_BUSES_HPP
+#pragma once
 
 #include <stddef.h>
 #include <stdint.h>
@@ -44,7 +43,7 @@ class MockI2cBus : public I2cBus {
         }
         lastAddress_ = address;
         for (size_t i = 0; i < length; ++i) {
-            buffer[i] = registers_[startReg + i];
+            buffer[i] = registers_[static_cast<size_t>(startReg) + i];
         }
         return true;
     }
@@ -58,7 +57,7 @@ class MockI2cBus : public I2cBus {
             return;
         }
         for (size_t i = 0; i < length && (static_cast<size_t>(startReg) + i) < 256U; ++i) {
-            registers_[startReg + i] = data[i];
+            registers_[static_cast<size_t>(startReg) + i] = data[i];
         }
     }
 
@@ -210,5 +209,3 @@ class MockDigitalPin : public DigitalPin {
 
 }  // namespace test
 }  // namespace pb
-
-#endif  // PB_TESTS_MOCK_BUSES_HPP
