@@ -16,7 +16,7 @@ Last update: 2026-12-13. Move an item to "Decided" when the team agrees.
   `build_flags = -std=gnu++17` in `platformio.ini` (tested on a test project).
 - The Object-Oriented Programming part (`pb/`) is a separate project for the microcontroller and PC tests/examples;
   `network/` (server and console client) does not depend on `pb`.
-- `pb` sensor hierarchy (after OOP instructor feedback): `Sensors` base class with `I2c` (`BMP280`) and `OneWire`
+- `pb` sensor hierarchy (after OOP instructor feedback): `Sensor` base class with `I2c` (`BMP280`) and `OneWire`
   (`DS18B20` and `DHT11` as single-wire/1-pin sensors on separate GPIO pins) subclasses handling individual sensors
   internally (no separate `TemperatureSensor` / `PressureSensor` classes and no `TlvFrame` in `pb`).
 - Server is written in C++ and runs on Linux (Ubuntu VM with USB-UART passthrough).
@@ -48,9 +48,9 @@ Last update: 2026-12-13. Move an item to "Decided" when the team agrees.
 
 - Hardware access goes through the interfaces `I2cBus`, `OneWireBus` and `DigitalPin` (`bus.hpp`), passed to the
   sensor classes; the microcontroller implements them, the PC tests use mock buses (`tests/mock_buses.hpp`).
-- `Sensors` gives polymorphic access to results through the virtual `readings(Measurement<int32_t>*, size_t)`;
+- `Sensor` gives polymorphic access to results through the virtual `readings(Measurement<int32_t>*, size_t)`;
   the order of values is documented by each subclass.
-- AVR link fix: `Sensors` and the bus interfaces keep their virtual destructors, and the firmware defines empty
+- AVR link fix: `Sensor` and the bus interfaces keep their virtual destructors, and the firmware defines empty
   `operator delete(void*)` and `operator delete(void*, unsigned int)`. There is no heap on the microcontroller and
   the Arduino core, which normally provides them, is not used.
 - `RingBuffer::push` returns `bool`: `true` when the element was stored without loss, `false` when the oldest

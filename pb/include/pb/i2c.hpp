@@ -31,9 +31,9 @@ class I2c : public Sensor {
     explicit I2c(I2cBus& bus) noexcept;
 
     /**
-     * @brief Constructs a BMP280 driver using the given I2C address (0x76).
+     * @brief Constructs a BMP280 driver using the given I2C address (0x76 or 0x77).
      *
-     * If @p address is neither 0x76 nor 0x77, falls back to kDefaultAdress.
+     * If @p address is neither 0x76 nor 0x77, falls back to kDefaultAddress.
      *
      * @param bus Reference to the I2C bus interface.
      * @param address 7-bit I2C slave address (0x76 or 0x77).

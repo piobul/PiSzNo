@@ -108,8 +108,13 @@ bool I2c::readBmp280Pressure(int32_t& pressurePa) {
         return false;
     }
 
-    (void)pressurePa;
-    return false;
+    const int32_t adcP = (static_cast<int32_t>(raw[0]) << 12) | (static_cast<int32_t>(raw[1]) << 4) |
+                         (static_cast<int32_t>(raw[2]) >> 4);
+    const int32_t adcT = (static_cast<int32_t>(raw[3]) << 12) | (static_cast<int32_t>(raw[4]) << 4) |
+                         (static_cast<int32_t>(raw[5]) >> 4);
+
+    pressurePa = compensatePressurePa(adcT, adcP);
+    return true;
 }
 
 size_t I2c::readings(Measurement<int32_t>* out, size_t capacity) const {
@@ -121,9 +126,38 @@ size_t I2c::readings(Measurement<int32_t>* out, size_t capacity) const {
 }
 
 int32_t I2c::compensatePressurePa(int32_t adcT, int32_t adcP) const noexcept {
-    (void)adcT;
-    (void)adcP;
-    return 0;
+    // Step 1: Fine temperature 'tFine' (Bosch BMP280 datasheet section 8.2).
+    const int32_t tVar1 =
+        ((((adcT >> 3) - (static_cast<int32_t>(calib_.digT1) << 1))) * static_cast<int32_t>(calib_.digT2)) >> 11;
+    const int32_t tDiff = (adcT >> 4) - static_cast<int32_t>(calib_.digT1);
+    const int32_t tVar2 = (((tDiff * tDiff) >> 12) * static_cast<int32_t>(calib_.digT3)) >> 14;
+    const int32_t tFine = tVar1 + tVar2;
+
+    // Step 2: Pressure compensation in Pascals (32-bit fixed-point formula).
+    int32_t var1 = (tFine >> 1) - static_cast<int32_t>(64000);
+    int32_t var2 = (((var1 >> 2) * (var1 >> 2)) >> 11) * static_cast<int32_t>(calib_.digP6);
+    var2 = var2 + ((var1 * static_cast<int32_t>(calib_.digP5)) << 1);
+    var2 = (var2 >> 2) + (static_cast<int32_t>(calib_.digP4) << 16);
+    var1 = (((static_cast<int32_t>(calib_.digP3) * (((var1 >> 2) * (var1 >> 2)) >> 13)) >> 3) +
+            ((static_cast<int32_t>(calib_.digP2) * var1) >> 1)) >>
+           18;
+    var1 = ((static_cast<int32_t>(32768) + var1) * static_cast<int32_t>(calib_.digP1)) >> 15;
+    if (var1 == 0) {
+        return 0;
+    }
+
+    uint32_t p =
+        (static_cast<uint32_t>(static_cast<int32_t>(1048576) - adcP) - static_cast<uint32_t>(var2 >> 12)) * 3125U;
+    if (p < 0x80000000U) {
+        p = (p << 1) / static_cast<uint32_t>(var1);
+    } else {
+        p = (p / static_cast<uint32_t>(var1)) * 2U;
+    }
+
+    var1 = (static_cast<int32_t>(calib_.digP9) * static_cast<int32_t>(((p >> 3) * (p >> 3)) >> 13)) >> 12;
+    var2 = (static_cast<int32_t>(p >> 2) * static_cast<int32_t>(calib_.digP8)) >> 13;
+    p = static_cast<uint32_t>(static_cast<int32_t>(p) + ((var1 + var2 + static_cast<int32_t>(calib_.digP7)) >> 4));
+    return static_cast<int32_t>(p);
 }
 
 }  // namespace pb

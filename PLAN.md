@@ -17,7 +17,7 @@ Deadlines: Network Programming outline on UPEL by 18 December 2026, final submis
   one person) and by Network Programming (team of three)
 - [x] Decision: UART carries parseable text lines (like `design-lab/week-3`), not TLV; the Linux server converts measurements to TLV frames for `network/`
 - [x] Decision: `TlvFrame` moves out of `pb` into `network/`; `pb` is only for firmware and OOP tests/examples (not a dependency of server/client)
-- [x] Decision: `pb` sensor hierarchy uses `Sensors` as base class with `I2c` (`BMP280`) and `OneWire` (`DS18B20`, `DHT11` on separate pins) subclasses holding individual sensors (instead of `TemperatureSensor`/`PressureSensor` classes)
+- [x] Decision: `pb` sensor hierarchy uses `Sensor` as base class with `I2c` (`BMP280`) and `OneWire` (`DS18B20`, `DHT11` on separate pins) subclasses holding individual sensor (instead of `TemperatureSensor`/`PressureSensor` classes)
 - [x] Decision: LabVIEW is a universal TCP client of the server (can run on the client PC or on the server PC) and covers visualization for both Computer Measurement Systems and Design Lab
 - [x] Fill `pb/library.json`
 - [x] Decision: `Measurement` is a template (`Measurement<T>`)
@@ -46,13 +46,13 @@ Decisions for this phase are in `docs/decyzje_projektowe.md` (section "`pb` libr
   `pb/tests/mock_buses.hpp`
   - [ ] Ask the instructor whether pure interfaces need two constructors; describe it in the report
   - [ ] Document in `DigitalPin::measurePulseUs` that 0 means timeout (0 is also a possible pulse width)
-- [x] `Sensors` abstract base class (`init`, `read`, `readings`, `name`), tested with `DummySensor`
+- [x] `Sensor` abstract base class (`init`, `read`, `readings`, `name`), tested with `DummySensor`
 - [ ] Fix the AVR link error (`undefined reference to operator delete(void*, unsigned int)`): add empty
   `operator delete(void*)` and `operator delete(void*, unsigned int)` to the firmware and keep the virtual
   destructors; then build `firmware/` with a `pb` class that has a vtable
 - [ ] `I2c` subclass (BMP280, pressure in Pa) with tests on `MockI2cBus`
 - [ ] `OneWire` subclass (DS18B20 and DHT11) with tests on `MockOneWireBus` and `MockDigitalPin`
-- [ ] A second constructor in every class (`I2c`, `OneWire`, `WeatherStation`; `Sensors` and `RingBuffer` have two)
+- [ ] A second constructor in every class (`I2c`, `OneWire`, `WeatherStation`; `Sensor` and `RingBuffer` have two)
 - [ ] `WeatherStation`: samples all sensors through `read()` and `readings()` and keeps the last N readings in a
   `RingBuffer` (the timestamp of a `Measurement` is 0 on the microcontroller, an element takes 8 bytes, keep this in
   mind when choosing `N`)
@@ -61,7 +61,7 @@ Decisions for this phase are in `docs/decyzje_projektowe.md` (section "`pb` libr
     `<assert.h>` in every test file, or an own `CHECK` macro
   - [ ] In `pb/CMakeLists.txt` add tests with one function or `foreach` loop instead of copied blocks
 - [ ] Doxygen comments in headers, lines up to 120 characters
-  - [ ] Fix typos: `meaasures` and `occured` (`bus.hpp`), `floatin-point` (`sensors.hpp`), `default-constructble`,
+  - [ ] Fix typos: `meaasures` and `occured` (`bus.hpp`), `floatin-point` (`sensor.hpp`), `default-constructble`,
     `count -1`, `INserts` (`ring_buffer.hpp`)
   - [ ] Use one include-guard style in all headers (`#pragma once` or `#ifndef`)
   - [ ] Remove blank lines between a Doxygen block and its declaration (`DigitalPin` in `bus.hpp`)
@@ -75,7 +75,7 @@ Decisions for this phase are in `docs/decyzje_projektowe.md` (section "`pb` libr
 
 - [x] Add the C++17 flags to `firmware/platformio.ini`
 - [ ] Migrate working `design-lab/week-3` modules (DHT11, DS18B20, HD44780 LCD 16x2, SD card/FatFs, SW0 button, Timer0) into `firmware/`
-- [ ] Integrate `pb` classes (`Sensors`, `I2c`, `OneWire`, `RingBuffer`, `Measurement`, `WeatherStation`)
+- [ ] Integrate `pb` classes (`Sensor`, `I2c`, `OneWire`, `RingBuffer`, `Measurement`, `WeatherStation`)
 - [ ] Add `BMP280` (I2C) pressure/temperature sensor driver
 - [ ] Send parseable text measurement lines over UART (for the Linux server)
 

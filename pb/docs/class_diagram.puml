@@ -5,14 +5,14 @@ skinparam classAttributeIconSize 0
 set namespaceSeparator ::
 
 package pb {
-  abstract class Sensors {
+  abstract class Sensor {
     + {abstract} init() : bool
     + {abstract} read() : bool
     + {abstract} readings(Measurement<int32_t>*, size_t) : size_t
     + name() : const char*
-    + ~Sensors()
-    # Sensors()
-    # Sensors(const char*)
+    + ~Sensor()
+    # Sensor()
+    # Sensor(const char*)
   }
   class I2c {
     + I2c(I2cBus&)
@@ -77,20 +77,20 @@ package pb {
   }
   class WeatherStation {
     + WeatherStation()
-    + WeatherStation(Sensors*)
-    + addSensors(Sensors*) : bool
+    + WeatherStation(Sensor*)
+    + addSensors(Sensor*) : bool
     + sample() : bool
   }
 }
 
-Sensors <|-- I2c
-Sensors <|-- OneWire
+Sensor <|-- I2c
+Sensor <|-- OneWire
 I2c o-- I2cBus : uses
 OneWire o-- OneWireBus : uses
 OneWire o-- DigitalPin : uses
-WeatherStation o-- Sensors : uses
+WeatherStation o-- Sensor : uses
 WeatherStation *-- RingBuffer : contains
 RingBuffer ..> Measurement : stores
-Sensors ..> Measurement : produces
+Sensor ..> Measurement : produces
 
 @enduml
