@@ -13,10 +13,10 @@ namespace pb {
  * triggering measurements, and retrieving scaled integer readings without
  * dynamic memory allocation or floating-point arithmetic.
  */
-class Sensors {
+class Sensor {
    public:
     /** @brief Virtual destructor for safe polymorphic cleanup. */
-    virtual ~Sensors() = default;
+    virtual ~Sensor() = default;
 
     /**
      * @brief Initializes the sensor hardware and reads calibration data if required.
@@ -52,14 +52,14 @@ class Sensors {
 
    protected:
     /** @brief Constructs a sensor with a default generic name. */
-    constexpr Sensors() noexcept = default;
+    constexpr Sensor() noexcept = default;
 
     /**
      * @brief Constructs a sensor with a custom static name.
      *
      * @param name Pointer to a null-terminated string literal identifying the sensor.
      */
-    constexpr explicit Sensors(const char* name) noexcept : name_(name) {}
+    constexpr explicit Sensor(const char* name) noexcept : name_(name) {}
 
    private:
     const char* name_ = "Sensor";

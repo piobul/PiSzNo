@@ -30,9 +30,9 @@ int16_t readInt16Le(const uint8_t* data, size_t offset) noexcept {
 
 }  // namespace
 
-I2c::I2c(I2cBus& bus) noexcept : Sensors("BMP280"), bus_(bus), address_(kDefaultAddress) {}
+I2c::I2c(I2cBus& bus) noexcept : Sensor("BMP280"), bus_(bus), address_(kDefaultAddress) {}
 
-I2c::I2c(I2cBus& bus, uint8_t address) noexcept : Sensors("BMP280"), bus_(bus) {
+I2c::I2c(I2cBus& bus, uint8_t address) noexcept : Sensor("BMP280"), bus_(bus) {
     if (!setAddress(address)) {
         address_ = kDefaultAddress;
     }
@@ -104,7 +104,7 @@ bool I2c::readBmp280Pressure(int32_t& pressurePa) {
     }
 
     uint8_t raw[kDataLength]{};
-    if (!bus.readRegisters(address_, kRegDataStart, raw, kDataLength)) {
+    if (!bus_.readRegisters(address_, kRegDataStart, raw, kDataLength)) {
         return false;
     }
 
@@ -113,7 +113,7 @@ bool I2c::readBmp280Pressure(int32_t& pressurePa) {
 }
 
 size_t I2c::readings(Measurement<int32_t>* out, size_t capacity) const {
-    if (!hasReading || out == nullptr || capacity == 0) {
+    if (!hasReading_ || out == nullptr || capacity == 0) {
         return 0;
     }
     out[0] = Measurement<int32_t>(lastPressurePa_);

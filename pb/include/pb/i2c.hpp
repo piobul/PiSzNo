@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include "pb/bus.hpp"
-#include "pb/sensors.hpp"
+#include "pb/sensor.hpp"
 
 namespace pb {
 
@@ -25,6 +25,13 @@ class I2c : public Sensor {
 
     /**
      * @brief Constructs a BMP280 driver using the default I2C address (0x76).
+     *
+     * @param bus Reference to the I2C bus interface.
+     */
+    explicit I2c(I2cBus& bus) noexcept;
+
+    /**
+     * @brief Constructs a BMP280 driver using the given I2C address (0x76).
      *
      * If @p address is neither 0x76 nor 0x77, falls back to kDefaultAdress.
      *

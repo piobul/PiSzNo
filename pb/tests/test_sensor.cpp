@@ -5,14 +5,14 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "pb/sensors.hpp"
+#include "pb/sensor.hpp"
 
 namespace {
 
-class DummySensor : public pb::Sensors {
+class DummySensor : public pb::Sensor {
    public:
-    DummySensor() : pb::Sensors("Dummy") {}
-    DummySensor(const char* customName, int32_t initialValue) : pb::Sensors(customName), value_(initialValue) {}
+    DummySensor() : pb::Sensor("Dummy") {}
+    DummySensor(const char* customName, int32_t initialValue) : pb::Sensor(customName), value_(initialValue) {}
 
     bool init() override {
         initialized_ = true;
@@ -44,7 +44,7 @@ class DummySensor : public pb::Sensors {
 
 void testPolymorphicSensorInterface() {
     DummySensor concrete("TestProbe", 2100);
-    pb::Sensors* sensor = &concrete;
+    pb::Sensor* sensor = &concrete;
 
     assert(strcmp(sensor->name(), "TestProbe") == 0);
 
