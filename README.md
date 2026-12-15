@@ -5,7 +5,7 @@ Network Programming, Computer Measurement Systems and Design Lab.
 A microcontroller board measures temperature and pressure, a Linux server collects and shares the data,
 and two clients (console and LabVIEW) display it and change the shared configuration.
 
-The repository also contains `pb`, a standalone C++17 library for sensors (`Sensors`, `I2c`, `OneWire`) and a ring buffer (`RingBuffer`, `Measurement`).
+The repository also contains `pb`, a standalone C++17 library for sensors (`Sensor`, `I2c`, `OneWire`) and a ring buffer (`RingBuffer`, `Measurement`).
 It is a separate project for the Object-Oriented Programming course and is described in `pb/README.md`.
 The firmware is planned to use it; network programs (`network/`) do not depend on `pb`.
 

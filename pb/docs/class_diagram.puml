@@ -15,22 +15,27 @@ package pb {
     # Sensor(const char*)
   }
   class I2c {
+    + {static} kDefaultAddress : uint8_t
     + I2c(I2cBus&)
     + I2c(I2cBus&, uint8_t address)
+    + setAddress(uint8_t) : bool
+    + address() : uint8_t
     + init() : bool
     + read() : bool
+    + readBmp280Pressure(int32_t&) : bool
     + readings(Measurement<int32_t>*, size_t) : size_t
-    + readBmp280Pressure() : Measurement<int32_t>
   }
   class OneWire {
+    + {static} kInvalidValue : int32_t
     + OneWire(OneWireBus&)
     + OneWire(OneWireBus&, DigitalPin&)
+    + hasDht11() : bool
     + init() : bool
     + read() : bool
+    + readDs18b20Temperature(int32_t&) : bool
+    + readDht11(int32_t&, int32_t&) : bool
     + readings(Measurement<int32_t>*, size_t) : size_t
-    + readDs18b20Temp() : Measurement<int32_t>
-    + readDht11Temp() : Measurement<int32_t>
-    + readDht11Hum() : Measurement<int32_t>
+    + {static} crc8Dallas(const uint8_t*, size_t) : uint8_t
   }
   abstract class I2cBus {
     + {abstract} writeRegister(uint8_t, uint8_t, uint8_t) : bool
@@ -75,11 +80,35 @@ package pb {
     + full() : bool
     + clear()
   }
+  class WeatherSample <<struct>> {
+    + temperatureCentiC : int32_t
+    + humidityCentiPct : int32_t
+    + pressurePa : int32_t
+    + hasTemperature() : bool
+    + hasHumidity() : bool
+    + hasPressure() : bool
+    + isValid() : bool
+  }
+  class ChannelStats <<struct>> {
+    + min : int32_t
+    + max : int32_t
+    + avg : int32_t
+    + validCount : size_t
+    + isValid() : bool
+  }
   class WeatherStation {
-    + WeatherStation()
-    + WeatherStation(Sensor*)
-    + addSensors(Sensor*) : bool
+    + WeatherStation(Sensor&)
+    + WeatherStation(Sensor&, Sensor&)
+    + init() : bool
     + sample() : bool
+    + clearHistory()
+    + latest() : const WeatherSample&
+    + historyCount() : size_t
+    + historyAt(size_t, WeatherSample&) : bool
+    + temperatureStats() : ChannelStats
+    + humidityStats() : ChannelStats
+    + pressureStats() : ChannelStats
+    + pressureTrendPa() : int32_t
   }
 }
 
@@ -89,7 +118,8 @@ I2c o-- I2cBus : uses
 OneWire o-- OneWireBus : uses
 OneWire o-- DigitalPin : uses
 WeatherStation o-- Sensor : uses
-WeatherStation *-- RingBuffer : contains
+WeatherStation *-- WeatherSample : history
+WeatherStation ..> ChannelStats : returns
 RingBuffer ..> Measurement : stores
 Sensor ..> Measurement : produces
 

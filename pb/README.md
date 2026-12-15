@@ -9,18 +9,18 @@ TODO: 1–2 sentences about possible uses outside this project.
 
 ## Classes
 
-Implemented: `Measurement<T>`, `RingBuffer<T, N>`, the bus interfaces and `Sensors`. Planned: `I2c`, `OneWire`,
-`WeatherStation`.
+Implemented: `Measurement<T>`, `RingBuffer<T, N>`, the bus interfaces, `Sensor`, `I2c` and `OneWire`.
+In progress: `WeatherStation` (header only, not built yet).
 
 | Class | Role |
 |---|---|
-| `Sensors` | Abstract base class for sensor groups: `init()`, `read()`, `readings()` (polymorphic access to results), `name()` |
-| `I2c` | Subclass handling I2C sensors (`BMP280` atmospheric pressure, fixed-point ×100) |
-| `OneWire` | Subclass handling 1-Wire / single-pin sensors (`DS18B20` and `DHT11` on separate pins, fixed-point ×100) |
+| `Sensor` | Abstract base class of all sensor drivers: `init()`, `read()`, `readings()` (polymorphic access to results), `name()` |
+| `I2c` | Driver of the BMP280 barometer on I2C: atmospheric pressure in Pa (32-bit integer compensation from the datasheet) |
+| `OneWire` | Driver of the DS18B20 thermometer (1-Wire, CRC8) and the DHT11 sensor (single pin, pulse widths); values ×100 |
 | `I2cBus`, `OneWireBus`, `DigitalPin` | Interfaces to the hardware; the microcontroller implements them, PC tests use mock buses |
 | `Measurement<T>` | One measurement value with optional timestamp; sensors use `Measurement<int32_t>` (×100) |
 | `RingBuffer<T, N>` | Ring buffer with size known at compile time; a full buffer overwrites the oldest element |
-| `WeatherStation` | Collects `Sensors` instances and holds the measurement buffer |
+| `WeatherStation` | Combines a 1-Wire and an I2C sensor, keeps a history of samples and computes min, max, average and the pressure trend |
 
 Class diagram: `docs/class_diagram.puml`.
 
@@ -41,6 +41,12 @@ Class diagram: `docs/class_diagram.puml`.
   ```
   cmake -S . -B build
   cmake --build build
+  ```
+
+  All checks in one step (Debug and Release tests, sanitizers, AVR build; needs `avr-gcc` for the last one):
+
+  ```
+  bash pb/verify.sh
   ```
 - **On the microcontroller:** the firmware in `firmware/` uses the library through
   `lib_deps = symlink://../pb` in its `platformio.ini`.

@@ -8,7 +8,7 @@ set(PB_WARNING_FLAGS
     -Woverloaded-virtual
 )
 
-add_library(pb STATIC src/i2c.cpp src/one_wire.cpp)
+add_library(pb STATIC src/i2c.cpp src/one_wire.cpp src/weather_station.cpp)
 target_include_directories(pb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(pb PRIVATE ${PB_WARNING_FLAGS})
 
@@ -25,6 +25,7 @@ set(PB_TESTS
     sensor
     i2c
     one_wire
+    weather_station
 )
 
 foreach(TEST_NAME IN LISTS PB_TESTS)

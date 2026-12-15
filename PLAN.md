@@ -35,39 +35,53 @@ Work happens on the branch `JPO_pb_library`; merge it into `main` when the class
 Decisions for this phase are in `docs/decyzje_projektowe.md` (section "`pb` library").
 
 - [x] Skeleton: `CMakeLists.txt`, `.clang-format` check, `examples/main.cpp`
-- [x] `Measurement<T>` (constructors and comparison operators)
+- [x] `Measurement<T>` (constructors, comparison operators, `test_measurement.cpp`)
   - [ ] Remove the blank line between the Doxygen block and `template`
-  - [ ] Add `pb/tests/test_measurement.cpp` (constructors and all six operators)
-- [x] `RingBuffer<T, N>` (first version with tests)
-  - [ ] `push` returns `true` only when nothing was overwritten; update Doxygen and tests
-  - [ ] Add `bool get(size_t index, T& out) const` (`false` when `index >= size()`) with tests
-  - [ ] Replace `% N` with a conditional wrap (`if (++i == N) i = 0;`), cheaper on AVR
+- [x] `RingBuffer<T, N>` with tests (`push` returns `false` on overwrite, checked `get()`, conditional wrap)
 - [x] Hardware interfaces `I2cBus`, `OneWireBus`, `DigitalPin` (`bus.hpp`) with mock buses in
   `pb/tests/mock_buses.hpp`
   - [ ] Ask the instructor whether pure interfaces need two constructors; describe it in the report
-  - [ ] Document in `DigitalPin::measurePulseUs` that 0 means timeout (0 is also a possible pulse width)
 - [x] `Sensor` abstract base class (`init`, `read`, `readings`, `name`), tested with `DummySensor`
-- [ ] Fix the AVR link error (`undefined reference to operator delete(void*, unsigned int)`): add empty
-  `operator delete(void*)` and `operator delete(void*, unsigned int)` to the firmware and keep the virtual
-  destructors; then build `firmware/` with a `pb` class that has a vtable
-- [ ] `I2c` subclass (BMP280, pressure in Pa) with tests on `MockI2cBus`
-- [ ] `OneWire` subclass (DS18B20 and DHT11) with tests on `MockOneWireBus` and `MockDigitalPin`
-- [ ] A second constructor in every class (`I2c`, `OneWire`, `WeatherStation`; `Sensor` and `RingBuffer` have two)
-- [ ] `WeatherStation`: samples all sensors through `read()` and `readings()` and keeps the last N readings in a
-  `RingBuffer` (the timestamp of a `Measurement` is 0 on the microcontroller, an element takes 8 bytes, keep this in
-  mind when choosing `N`)
-- [ ] Unit tests on PC
-  - [ ] Tests must not vanish in a Release build (`-DNDEBUG` removes `assert`): `#undef NDEBUG` before
-    `<assert.h>` in every test file, or an own `CHECK` macro
-  - [ ] In `pb/CMakeLists.txt` add tests with one function or `foreach` loop instead of copied blocks
+- [x] `pb/verify.sh`: Debug and Release tests, sanitizers and an AVR build in one step
+  - [ ] Make the AVR build in `verify.sh` really use `I2c`, `OneWire` and `WeatherStation`: the linker drops
+    unused code, so the reported size says nothing about them now
+- [ ] Fix the AVR link error in the firmware: the empty `operator delete(void*)` and
+  `operator delete(void*, unsigned int)` exist only in `verify.sh`; add them to `firmware/` and build it with a `pb`
+  class that has a vtable
+- [x] `I2c` subclass (BMP280, pressure in Pa) with tests on `MockI2cBus` (test vector confirmed by an independent
+  calculation)
+  - [ ] `readBmp280Pressure`: treat the raw value `0x80000` as "no measurement yet" and return `false`; return
+    `false` (not pressure 0) when the compensation hits `var1 == 0`
+  - [ ] Add tests for a bus error inside `read()`, the `0x80000` case and `readings()` before the first `read()`
+  - [ ] Doxygen of the constructor with an address: "0x76 or 0x77"
+- [x] `OneWire` subclass (DS18B20 and DHT11) with tests on `MockOneWireBus` and `MockDigitalPin`
+  - [ ] Decide the layout of `readings()`: now two slots (temperature, humidity), but the UART line needs both
+    temperatures, so three slots (DS18B20 temperature, DHT11 temperature, DHT11 humidity) are proposed; update code,
+    tests and Doxygen
+  - [ ] DS18B20 conversion wait: `kMaxConversionPolls = 1000` is about 0.5-0.6 s of byte reads, shorter than the
+    750 ms maximum conversion time at 12 bits; raise the limit (for example to 2000) or use a time-based timeout
+  - [ ] Document that the DHT11 needs at least 1 s between reads and that the firmware must run the pulse timing
+    with interrupts disabled
+- [ ] `WeatherStation`: the header `weather_station.hpp` exists, but there is no `.cpp`, it is not built and not tested
+  - [ ] Write `src/weather_station.cpp` and add it to the `pb` library in `pb/CMakeLists.txt`
+  - [ ] Store the history in `RingBuffer<WeatherSample, kHistoryCapacity>` instead of its own array, `head_` and
+    `count_` (decided earlier; also shows the template with a user type)
+  - [ ] The Doxygen says the barometer gives a backup temperature, but `I2c` returns only pressure: remove the
+    sentence or expose the temperature
+  - [ ] One shared constant for the invalid-value marker (now three copies: `OneWire`, `WeatherSample`,
+    `WeatherStation`)
+  - [ ] Write `pb/tests/test_weather_station.cpp`: fallback, statistics, pressure trend, history order
+  - [ ] Fix the typos `sensory only` and `calid`
+- [x] A second constructor in every class (`I2c`, `OneWire`, `WeatherStation`, `Sensor`, `RingBuffer`)
+- [ ] Unit tests on PC (all classes except `WeatherStation` are covered; `#undef NDEBUG` and the `foreach` in CMake
+  are done)
 - [ ] Doxygen comments in headers, lines up to 120 characters
-  - [ ] Fix typos: `meaasures` and `occured` (`bus.hpp`), `floatin-point` (`sensor.hpp`), `default-constructble`,
-    `count -1`, `INserts` (`ring_buffer.hpp`)
-  - [ ] Use one include-guard style in all headers (`#pragma once` or `#ifndef`)
-  - [ ] Remove blank lines between a Doxygen block and its declaration (`DigitalPin` in `bus.hpp`)
-- [x] Class diagram matches the code (`pb/docs/class_diagram.puml`; constructors of `I2c`, `OneWire` and
-  `WeatherStation` are proposals, check them when the classes are written)
+  - [ ] Fix the remaining typos: `ocured` (`bus.hpp:106`, should be `occurred`), `forumlas` and `kDefaultAdress`
+    (`i2c.hpp`), `drivber` (`one_wire.hpp:25`)
+- [x] Class diagram matches the code (`pb/docs/class_diagram.puml`, updated 2026-12-14; check it again after
+  `WeatherStation` changes)
 - [x] Update `pb/README.md` (class table, build and test commands)
+- [ ] Extend `examples/main.cpp` to show the sensors and `WeatherStation` (with simple fake buses)
 - [ ] Library runs on the microcontroller (live demo or recording)
 - [ ] Report (PDF, two minutes to read)
 

@@ -1,6 +1,6 @@
 # Design decisions (decyzje projektowe)
 
-Last update: 2026-12-13. Move an item to "Decided" when the team agrees.
+Last update: 2026-12-14. Move an item to "Decided" when the team agrees.
 
 ## Decided
 
@@ -59,12 +59,16 @@ Last update: 2026-12-13. Move an item to "Decided" when the team agrees.
 - On the microcontroller `Measurement` keeps its timestamp field set to 0, because the server stamps the
   measurements. One `Measurement<int32_t>` takes 8 bytes.
 - On the microcontroller `WeatherStation` samples all its sensors and keeps the last N readings in a `RingBuffer`.
+- The base class is called `Sensor` (header `sensor.hpp`).
+- `pb/verify.sh` is the check run before every commit: Debug and Release tests, sanitizers and an AVR build.
 
 ## To be decided later
 
 | Topic | Note |
 |---|---|
 | Automatic serial port | later; options: no `monitor_port`, per-user file, USB identifiers |
+| `OneWire::readings()` layout | The code has two slots (temperature with DS18B20 preferred, humidity). The UART line in `protocol.md` needs both temperatures, so three slots are proposed: DS18B20 temperature, DHT11 temperature, DHT11 humidity. |
+| History in `WeatherStation` | The header keeps its own array of `WeatherSample` instead of using `RingBuffer`. Proposal: keep `WeatherSample` and the statistics, but store the history in `RingBuffer<WeatherSample, N>`. |
 | Exact use of the ring buffer in the firmware | for example an SD write queue or an average of the last N readings; decided when the firmware is written |
 
 ## Questions still open
