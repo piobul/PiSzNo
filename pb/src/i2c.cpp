@@ -113,7 +113,15 @@ bool I2c::readBmp280Pressure(int32_t& pressurePa) {
     const int32_t adcT = (static_cast<int32_t>(raw[3]) << 12) | (static_cast<int32_t>(raw[4]) << 4) |
                          (static_cast<int32_t>(raw[5]) >> 4);
 
-    pressurePa = compensatePressurePa(adcT, adcP);
+    if (adcP == 0x80000 || adcT == 0x80000) {
+        return false;
+    }
+
+    const int32_t compensated = compensatePressurePa(adcT, adcP);
+    if (compensated == kInvalidValue) {
+        return false;
+    }
+    pressurePa = compensated;
     return true;
 }
 
@@ -143,7 +151,7 @@ int32_t I2c::compensatePressurePa(int32_t adcT, int32_t adcP) const noexcept {
            18;
     var1 = ((static_cast<int32_t>(32768) + var1) * static_cast<int32_t>(calib_.digP1)) >> 15;
     if (var1 == 0) {
-        return 0;
+        return kInvalidValue;
     }
 
     uint32_t p =

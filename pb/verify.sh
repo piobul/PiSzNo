@@ -32,40 +32,37 @@ cat << 'EOF' > /tmp/pb_avr_check.cpp
 #include <stdint.h>
 
 #include "pb/bus.hpp"
-#include "pb/measurement.hpp"
-#include "pb/ring_buffer.hpp"
-#include "pb/sensor.hpp"
+#include "pb/i2c.hpp"
+#include "pb/one_wire.hpp"
+#include "pb/weather_station.hpp"
 
 void operator delete(void*) noexcept {}
 void operator delete(void*, size_t) noexcept {}
 
-class AvrProbe : public pb::Sensor {
+class DummyI2c : public pb::I2cBus {
   public:
-    AvrProbe() : pb::Sensor("AvrProbe") {}
-    bool init() override { return true; }
-    bool read() override {
-        history_.push(pb::Measurement<int32_t>(2137));
-        return true;
-    }
-    size_t readings(pb::Measurement<int32_t>* out, size_t capacity) const override {
-        if (out == nullptr || capacity == 0 || history_.empty()) {
-            return 0;
-        }
-        return history_.get(history_.size() - 1, out[0]) ? 1 : 0;
-    }
+    bool writeRegister(uint8_t, uint8_t, uint8_t) override { return true; }
+    bool readRegisters(uint8_t, uint8_t, uint8_t*, size_t) override { return false; }
+};
 
-  private:
-    pb::RingBuffer<pb::Measurement<int32_t>, 4> history_;
+class DummyOneWire : public pb::OneWireBus {
+  public:
+    bool reset() override { return true; }
+    void writeByte(uint8_t) override {}
+    uint8_t readByte() override { return 0xFF; }
 };
 
 int main() {
-    AvrProbe probe;
-    pb::Sensor* s = &probe;
-    s->init();
-    s->read();
-    pb::Measurement<int32_t> m;
-    s->readings(&m, 1);
-    return (m.value() == 2137) ? 0 : 1;
+    DummyI2c i2cBus;
+    DummyOneWire owBus;
+    pb::I2c bmp(i2cBus);
+    pb::OneWire ow(owBus);
+    pb::WeatherStation station(ow, bmp);
+    station.init();
+    station.sample();
+    char stream[pb::WeatherStation::kFixedStreamBufferSize]{};
+    station.formatFixedStream(stream, sizeof(stream));
+    return (stream[0] != '\0') ? 0 : 1;
 }
 EOF
 

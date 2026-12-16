@@ -23,32 +23,26 @@ bool WeatherStation::init() {
 
 bool WeatherStation::sample() {
     WeatherSample current{};
-    int32_t backupBaroTemp = kInvalidValue;
 
     if (oneWireSensor_ != nullptr && oneWireSensor_->read()) {
-        Measurement<int32_t> slots[2];
-        const size_t n = oneWireSensor_->readings(slots, 2);
+        Measurement<int32_t> slots[3];
+        const size_t n = oneWireSensor_->readings(slots, 3);
         if (n >= 1 && slots[0].value() != kInvalidValue) {
-            current.temperatureCentiC = slots[0].value();
+            current.ds18b20TempCentiC = slots[0].value();
         }
         if (n >= 2 && slots[1].value() != kInvalidValue) {
-            current.humidityCentiPct = slots[1].value();
+            current.dht11TempCentiC = slots[1].value();
+        }
+        if (n >= 3 && slots[2].value() != kInvalidValue) {
+            current.humidityCentiPct = slots[2].value();
         }
     }
 
     if (barometerSensor_ != nullptr && barometerSensor_->read()) {
-        Measurement<int32_t> slots[2];
-        const size_t n = barometerSensor_->readings(slots, 2);
-        if (n >= 1 && slots[0].value() != kInvalidValue) {
-            backupBaroTemp = slots[0].value();
+        Measurement<int32_t> baroSlot;
+        if (barometerSensor_->readings(&baroSlot, 1) >= 1 && baroSlot.value() != kInvalidValue) {
+            current.pressurePa = baroSlot.value();
         }
-        if (n >= 2 && slots[1].value() != kInvalidValue) {
-            current.pressurePa = slots[1].value();
-        }
-    }
-
-    if (!current.hasHumidity() && backupBaroTemp != kInvalidValue) {
-        current.temperatureCentiC = backupBaroTemp;
     }
 
     if (!current.isValid()) {
@@ -56,29 +50,27 @@ bool WeatherStation::sample() {
     }
 
     latest_ = current;
-    pushHistory(current);
+    history_.push(current);
     return true;
 }
 
 void WeatherStation::clearHistory() noexcept {
-    head_ = 0;
-    count_ = 0;
+    history_ = RingBuffer<WeatherSample, kHistoryCapacity>{};
     latest_ = WeatherSample{};
 }
 
 bool WeatherStation::historyAt(size_t ageIndex, WeatherSample& out) const noexcept {
-    if (ageIndex >= count_) {
+    const size_t count = history_.size();
+    if (ageIndex >= count) {
         return false;
     }
 
-    //  head_ points to the next write slot; (head_ - 1) is the newest entry.
-    const size_t offsetFromNewest = ageIndex + 1U;
-    const size_t index = (head_ + kHistoryCapacity - offsetFromNewest) % kHistoryCapacity;
-    out = history_[index];
-    return true;
+    // RingBuffer stores oldest at index 0 and newest at index (count - 1).
+    const size_t ringIndex = (count - 1U) - ageIndex;
+    return history_.get(ringIndex, out);
 }
 
-ChannelStats WeatherStation::temperatureStats() const noexcept { return computeStats(Channel::Temperature); }
+ChannelStats WeatherStation::temperatureStats() const noexcept { return computeStats(Channel::PrimaryTemperature); }
 
 ChannelStats WeatherStation::humidityStats() const noexcept { return computeStats(Channel::Humidity); }
 
@@ -87,8 +79,9 @@ ChannelStats WeatherStation::pressureStats() const noexcept { return computeStat
 int32_t WeatherStation::pressureTrendPa() const noexcept {
     int32_t newestPressure = kInvalidValue;
     int32_t oldestPressure = kInvalidValue;
+    const size_t count = history_.size();
 
-    for (size_t age = 0; age < count_; ++age) {
+    for (size_t age = 0; age < count; ++age) {
         WeatherSample item{};
         if (historyAt(age, item) && item.hasPressure()) {
             if (newestPressure == kInvalidValue) {
@@ -104,10 +97,22 @@ int32_t WeatherStation::pressureTrendPa() const noexcept {
     return newestPressure - oldestPressure;
 }
 
+bool WeatherStation::formatFixedStream(char* buffer, size_t bufferSize) const noexcept {
+    if (buffer == nullptr || bufferSize < kFixedStreamBufferSize) {
+        return false;
+    }
+
+    formatFixedField(latest_.primaryTemperatureCentiC(), &buffer[0], 4U);
+    formatFixedField(latest_.humidityCentiPct, &buffer[4], 4U);
+    formatFixedField(latest_.pressurePa, &buffer[8], 6U);
+    buffer[14] = '\0';
+    return true;
+}
+
 int32_t WeatherStation::extractChannel(const WeatherSample& sample, Channel channel) noexcept {
     switch (channel) {
-        case Channel::Temperature:
-            return sample.temperatureCentiC;
+        case Channel::PrimaryTemperature:
+            return sample.primaryTemperatureCentiC();
         case Channel::Humidity:
             return sample.humidityCentiPct;
         case Channel::Pressure:
@@ -116,11 +121,36 @@ int32_t WeatherStation::extractChannel(const WeatherSample& sample, Channel chan
     return kInvalidValue;
 }
 
+void WeatherStation::formatFixedField(int32_t value, char* dst, size_t width) noexcept {
+    if (value == kInvalidValue) {
+        for (size_t i = 0; i < width; ++i) {
+            dst[i] = '-';
+        }
+        return;
+    }
+
+    uint32_t mag = 0;
+    size_t startIdx = 0;
+    if (value < 0) {
+        dst[0] = '-';
+        startIdx = 1U;
+        mag = static_cast<uint32_t>(-(value + 1)) + 1UL;
+    } else {
+        mag = static_cast<uint32_t>(value);
+    }
+
+    for (size_t i = width; i > startIdx; --i) {
+        dst[i - 1U] = static_cast<char>('0' + (mag % 10UL));
+        mag /= 10UL;
+    }
+}
+
 ChannelStats WeatherStation::computeStats(Channel channel) const noexcept {
     ChannelStats stats{};
     int32_t sum = 0;
+    const size_t count = history_.size();
 
-    for (size_t age = 0; age < count_; ++age) {
+    for (size_t age = 0; age < count; ++age) {
         WeatherSample item{};
         if (!historyAt(age, item)) {
             continue;
@@ -152,14 +182,6 @@ ChannelStats WeatherStation::computeStats(Channel channel) const noexcept {
     }
 
     return stats;
-}
-
-void WeatherStation::pushHistory(const WeatherSample& sample) noexcept {
-    history_[head_] = sample;
-    head_ = (head_ + 1U) % kHistoryCapacity;
-    if (count_ < kHistoryCapacity) {
-        ++count_;
-    }
 }
 
 }  // namespace pb

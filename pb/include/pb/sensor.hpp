@@ -1,10 +1,14 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 #include "pb/measurement.hpp"
 
 namespace pb {
+
+/** @brief Shared sentinel value indicating an unavailable or invalid fixed-point reading. */
+inline constexpr int32_t kInvalidValue = INT32_MIN;
 
 /**
  * @brief Abstract base class representing a generic sensor device.

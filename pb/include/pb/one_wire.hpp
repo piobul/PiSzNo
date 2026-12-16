@@ -12,14 +12,18 @@ namespace pb {
  * @brief Sensor driver for Dallas DS18B20 (1-Wire thermometer) and DHT11 (humidity & temperature).
  *
  * All valid values are scaled by 100 using fixed-point integer math (e.g. 2350 = 23.50 C,
- * 5500 = 55.00 %RH). readings() uses a fixed two-slot layout:
- * - out[0]: temperature in 0.01 C (DS18B20 preferred, DHT11 fallback, or kInvalidValue)
- * - out[1]: relative humidity in 0.01 %RH (from DHT11, or kInvalidValue)
+ * 5500 = 55.00 %RH). readings() uses a fixed three-slot layout:
+ * - out[0]: DS18B20 probe temperature in 0.01 C (or kInvalidValue)
+ * - out[1]: DHT11 air temperature in 0.01 C (or kInvalidValue)
+ * - out[2]: DHT11 relative humidity in 0.01 %RH (or kInvalidValue)
+ *
+ * @note DHT11 requires at least 1 second between consecutive reads. On AVR targets, the
+ * DigitalPin implementation must sample bit pulse widths with interrupts disabled.
  */
 class OneWire : public Sensor {
    public:
     /** @brief Sentinel value placed in a slot when its measurement is unavailable or invalid. */
-    static constexpr int32_t kInvalidValue = INT32_MIN;
+    static constexpr int32_t kInvalidValue = pb::kInvalidValue;
 
     /**
      * @brief Constructs a drivber managing a single DS18B20 sensor on a 1-Wire bus.
@@ -96,7 +100,8 @@ class OneWire : public Sensor {
    private:
     OneWireBus& bus_;
     DigitalPin* dhtPin_ = nullptr;
-    int32_t lastTempCentiC_ = kInvalidValue;
+    int32_t lastDs18b20TempCentiC_ = kInvalidValue;
+    int32_t lastDht11TempCentiC_ = kInvalidValue;
     int32_t lastHumidityCentiPct_ = kInvalidValue;
     bool hasReading_ = false;
 };

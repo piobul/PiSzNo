@@ -9,7 +9,8 @@ constexpr uint8_t kCmdSkipRom = 0xCC;
 constexpr uint8_t kCmdConvertT = 0x44;
 constexpr uint8_t kCmdReadScratchpad = 0xBE;
 constexpr size_t kScratchpadLength = 9;
-constexpr uint16_t kMaxConversionPolls = 1000;
+// 12-bit conversion takes up to 750 ms (datasheet Table 3).
+constexpr uint16_t kMaxConversionPolls = 2000;
 
 // DHT11 timing thresholds in microseconds (datasheet sections 5.2 & 5.3).
 constexpr uint32_t kDhtStartLowUs = 18000;
@@ -25,7 +26,8 @@ OneWire::OneWire(OneWireBus& bus) noexcept : Sensor("OneWire"), bus_(bus), dhtPi
 OneWire::OneWire(OneWireBus& bus, DigitalPin& dhtPin) noexcept : Sensor("OneWire"), bus_(bus), dhtPin_(&dhtPin) {}
 
 bool OneWire::init() {
-    lastTempCentiC_ = kInvalidValue;
+    lastDs18b20TempCentiC_ = kInvalidValue;
+    lastDht11TempCentiC_ = kInvalidValue;
     lastHumidityCentiPct_ = kInvalidValue;
     hasReading_ = false;
 
@@ -48,14 +50,8 @@ bool OneWire::read() {
         return false;
     }
 
-    if (dsOk) {
-        lastTempCentiC_ = dsTemp;
-    } else if (dhtOk) {
-        lastTempCentiC_ = dhtTemp;
-    } else {
-        lastTempCentiC_ = kInvalidValue;
-    }
-
+    lastDs18b20TempCentiC_ = dsOk ? dsTemp : kInvalidValue;
+    lastDht11TempCentiC_ = dhtOk ? dhtTemp : kInvalidValue;
     lastHumidityCentiPct_ = dhtOk ? dhtHumidity : kInvalidValue;
     hasReading_ = true;
     return true;
@@ -160,12 +156,16 @@ size_t OneWire::readings(Measurement<int32_t>* out, size_t capacity) const {
         return 0;
     }
 
-    out[0] = Measurement<int32_t>(lastTempCentiC_);
-    if (capacity < 2) {
+    out[0] = Measurement<int32_t>(lastDs18b20TempCentiC_);
+    if (capacity == 1) {
         return 1;
     }
-    out[1] = Measurement<int32_t>(lastHumidityCentiPct_);
-    return 2;
+    out[1] = Measurement<int32_t>(lastDht11TempCentiC_);
+    if (capacity == 2) {
+        return 2;
+    }
+    out[2] = Measurement<int32_t>(lastHumidityCentiPct_);
+    return 3;
 }
 
 uint8_t OneWire::crc8Dallas(const uint8_t* data, size_t length) noexcept {
