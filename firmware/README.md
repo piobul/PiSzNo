@@ -13,4 +13,5 @@ Final microcontroller firmware of the weather station (PlatformIO).
 - The prototype is developed on an ATmega328PB Xplained Mini, the target PCB uses an ATmega328.
 - `monitor_port` in `platformio.ini` is set for one computer, change it to match yours.
 - Current state: copy of `design-lab/week-2/` (counter, LED bar, UART output).
-  TODO: switch to `pb` classes, add DS18B20, BMP280, SD card and TLV frames.
+  Working sensor/LCD/SD prototype is in `design-lab/week-3/`.
+  TODO: migrate `week-3` modules (`DHT11`, `DS18B20`, `HD44780` LCD, SD card/FatFs), integrate `pb` classes (`Sensors`, `I2c`, `OneWire`, `RingBuffer`, `WeatherStation`), add `BMP280` (I2C), and send parseable text measurement lines over UART.

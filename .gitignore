@@ -20,6 +20,10 @@ pb/.vscode/
 *-backups/
 _autosave-*
 *.kicad_prl
+*.lck
+~*.lck
+*.bak
+.history/
 fp-info-cache
 *.lck
 *.bak

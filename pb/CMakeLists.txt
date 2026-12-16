@@ -9,6 +9,12 @@ add_executable(pb_example examples/main.cpp)
 target_link_libraries(pb_example PRIVATE pb)
 target_compile_options(pb_example PRIVATE -Wall -Wextra -Wpedantic)
 
+# Unit tests (CTest)
+add_executable(pb_test_ring_buffer tests/test_ring_buffer.cpp)
+target_link_libraries(pb_test_ring_buffer PRIVATE pb)
+target_compile_options(pb_test_ring_buffer PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME RingBufferTest COMMAND pb_test_ring_buffer)
+
 # Later, when src/*.cpp exist:
-#   add_library(pb STATIC src/ds18b20.cpp src/bmp280.cpp src/tlv_frame.cpp)
+#   add_library(pb STATIC src/i2c.cpp src/one_wire.cpp src/weather_station.cpp)
 #   target_include_directories(pb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
