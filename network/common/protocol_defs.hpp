@@ -45,7 +45,7 @@ enum class ConfigKey : uint8_t {
 enum class ErrorCode : uint8_t {
     ErrInvalidFrame = 0x01,
     ErrUnknownConfigKey = 0x02,
-    ErrInvalidConfigName = 0x03,
+    ErrInvalidConfigValue = 0x03,
     ErrNoData = 0x04,
 };
 
