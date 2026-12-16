@@ -27,7 +27,6 @@ _autosave-*
 fp-info-cache
 *.lck
 *.bak
-*.bck
 
 # LabVIEW
 *.lvlps
