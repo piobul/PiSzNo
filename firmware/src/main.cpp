@@ -1,70 +1,133 @@
-#if __cplusplus < 201703L
-#error "C++17 is not enabled"
-#endif
-
 #ifndef F_CPU
 #define F_CPU 16000000UL
 #endif
 
 #include <avr/io.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <util/delay.h>
-#include <stdio.h>
-#include "Display7Seg.hpp"
-#include "LedBar.hpp"
-#include "Uart.hpp"
 
-int main(void) {
-    Display7Seg display;
-    LedBar ledBar;
-    Uart uart;
+#include "pb/avr_bus.hpp"
+#include "pb/i2c.hpp"
+#include "pb/one_wire.hpp"
+#include "pb/weather_station.hpp"
 
-    display.init();
-    ledBar.init();
-    uart.init(9600);
+// Required by avr-g++ for classes with virtual destructors when linking without the Arduino core.
+void operator delete(void*) noexcept {}
+void operator delete(void*, size_t) noexcept {}
 
-    uint16_t counter = 0;       // Główny wartość licznika (0 - 9999)
-    uint16_t led_counter = 0;   // Wartość licznika diod do zapalenia
-    uint16_t timerMs = 0;       // Zmienna czasowa do odmierzenia tempa zliczania
-    char uartBuffer[64];
-    bool led_up = true;
+namespace {
 
-    while (1) {
-        // 1. Odświeżenie jednej cyfry wyświetlacza (multipleksowanie co 3 ms)
-        display.update();
-        _delay_ms(3);
-        timerMs += 3;
+void uartInit(uint32_t baud) {
+#if defined(UBRR0H) && defined(UBRR0L) && defined(UCSR0B) && defined(UCSR0C)
+    const uint16_t ubrr = static_cast<uint16_t>((F_CPU / (16UL * baud)) - 1UL);
+    UBRR0H = static_cast<uint8_t>(ubrr >> 8U);
+    UBRR0L = static_cast<uint8_t>(ubrr & 0xFFU);
+    UCSR0B = static_cast<uint8_t>(1U << TXEN0);
+    UCSR0C = static_cast<uint8_t>((1U << UCSZ01) | (1U << UCSZ00));
+#else
+    (void)baud;
+#endif
+}
 
-        // 2. Co 50 ms zwiększamy licznik (zmień tę wartość, aby przyspieszyć/spowolnić)
-        if (timerMs >= 50) {
-            timerMs = 0;
-            counter++;
+void uartPutChar(char c) {
+#if defined(UCSR0A) && defined(UDR0)
+    while ((UCSR0A & static_cast<uint8_t>(1U << UDRE0)) == 0U) {
+    }
+    UDR0 = static_cast<uint8_t>(c);
+#else
+    (void)c;
+#endif
+}
 
-            // Nieskończona pętla: po 9999 wracamy do 0
-            if (counter > 100) {
-                counter = 0;
+void uartPrint(const char* str) {
+    while (*str != '\0') {
+        uartPutChar(*str++);
+    }
+}
 
-                if(led_up == true) {
-                    led_counter++;
-                } else {
-                    led_counter--;
-                }
+void uartPrintInt32(int32_t value) {
+    char buf[12];
+    uint8_t idx = 0U;
+    uint32_t mag = 0UL;
 
-                snprintf(uartBuffer, sizeof(uartBuffer), "Counted 100! | LED's light: %u\r\n", led_counter);
-                uart.sendString(uartBuffer);
-            }
+    if (value < 0) {
+        uartPutChar('-');
+        mag = static_cast<uint32_t>(-(value + 1)) + 1UL;
+    } else {
+        mag = static_cast<uint32_t>(value);
+    }
 
-            // Aktualizacja cyfr na 7-segmentach
-            display.setNumber(counter);
+    do {
+        buf[idx++] = static_cast<char>('0' + (mag % 10UL));
+        mag /= 10UL;
+    } while (mag > 0UL);
 
-            // Wyznaczenie liczby diod LED:
-            // Każda setka dodaje 1 diodę. Po osiągnięciu 8 diod cykl się powtarza (0..8)
-            ledBar.setCount(led_counter);
+    while (idx > 0U) {
+        uartPutChar(buf[--idx]);
+    }
+}
 
-            if(led_counter == 8) {
-                led_up = false;
-            } else if(led_counter == 0) {
-                led_up = true;
-            }
+void uartPrintFixed100(int32_t value, const char* unit) {
+    if (value == pb::kInvalidValue) {
+        uartPrint("BLAD");
+        return;
+    }
+    if (value < 0 && value > -100) {
+        uartPutChar('-');
+    }
+
+    const int32_t whole = value / 100;
+    int32_t frac = value % 100;
+    if (frac < 0) {
+        frac = -frac;
+    }
+
+    uartPrintInt32(whole);
+    uartPutChar('.');
+    if (frac < 10) {
+        uartPutChar('0');
+    }
+    uartPrintInt32(frac);
+    uartPrint(unit);
+}
+
+void uartPrintSample(const pb::WeatherSample& s) {
+    uartPrint("DHT11: ");
+    uartPrintFixed100(s.dht11TempCentiC, " C");
+    uartPrint(", ");
+    uartPrintFixed100(s.humidityCentiPct, "%");
+    uartPrint(" | Sonda: ");
+    uartPrintFixed100(s.ds18b20TempCentiC, " C");
+    uartPrint(" | BMP280: ");
+    uartPrintFixed100(s.pressurePa, " hPa");
+    uartPrint("\r\n");
+}
+
+}  // namespace
+
+int main() {
+    uartInit(9600UL);
+
+    // TWI0 hardware pins on ATmega328PB: PC4 = SDA, PC5 = SCL.
+    // Set bmp280 address to 0x77 if SDO is pulled high (default is 0x76).
+    pb::AvrI2cBus i2cBus(F_CPU, 100000UL);
+    // Adjust DS18B20 and DHT11 port/pin assignments to match your breadboard wiring.
+    pb::AvrOneWireBus oneWireBus(DDRB, PORTB, PINB, PB0);
+    pb::AvrDigitalPin dhtPin(DDRD, PORTD, PIND, PD2);
+
+    pb::OneWire oneWireSensor(oneWireBus, dhtPin);
+    pb::I2c bmp280Sensor(i2cBus);
+    pb::WeatherStation station(oneWireSensor, bmp280Sensor);
+
+    station.init();
+
+    while (true) {
+        if (station.sample()) {
+            uartPrintSample(station.latest());
+        } else {
+            uartPrint("DHT11: BLAD, BLAD | Sonda: BLAD | BMP280: BLAD\r\n");
         }
+        _delay_ms(2000.0);
     }
 }

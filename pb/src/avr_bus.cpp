@@ -10,11 +10,23 @@
 #include <avr/io.h>
 #include <util/delay.h>
 
+#if defined(TWCR) && defined(TWBR) && defined(TWSR) && defined(TWDR)
+#define PB_TWCR TWCR
+#define PB_TWBR TWBR
+#define PB_TWSR TWSR
+#define PB_TWDR TWDR
+#elif defined(TWCR0) && defined(TWBR0) && defined(TWSR0) && defined(TWDR0)
+#define PB_TWCR TWCR0
+#define PB_TWBR TWBR0
+#define PB_TWSR TWSR0
+#define PB_TWDR TWDR0
+#endif
+
 namespace pb {
 
 namespace {
 
-// Standard TWI master status codes (TWSR masked with 0xF8).
+// Standard TWI master status codes (PB_TWSR masked with 0xF8).
 constexpr uint8_t kTwStatusMask = 0xF8U;
 constexpr uint8_t kTwStart = 0x08U;
 constexpr uint8_t kTwRepStart = 0x10U;
@@ -41,15 +53,15 @@ inline void delayOneMicrosecondCalibrated() noexcept {
 // ---------------------------------------------------------------------------
 
 AvrI2cBus::AvrI2cBus(uint32_t fCpuHz, uint32_t sclHz) noexcept {
-#if defined(TWCR) && defined(TWBR) && defined(TWSR)
-    TWSR = 0x00U;  // Prescaler = 1
+#if defined(PB_TWCR) && defined(PB_TWBR) && defined(PB_TWSR)
+    PB_TWSR = 0x00U;  // Prescaler = 1
     if (sclHz > 0UL && fCpuHz > (16UL * sclHz)) {
         const uint32_t twbrVal = ((fCpuHz / sclHz) - 16UL) / 2UL;
-        TWBR = (twbrVal > 255UL) ? 255U : static_cast<uint8_t>(twbrVal);
+        PB_TWBR = (twbrVal > 255UL) ? 255U : static_cast<uint8_t>(twbrVal);
     } else {
-        TWBR = 72U;  // Fallback: 100 kHz @ 16 MHz
+        PB_TWBR = 72U;  // Fallback: 100 kHz @ 16 MHz
     }
-    TWCR = static_cast<uint8_t>(1U << TWEN);
+    PB_TWCR = static_cast<uint8_t>(1U << TWEN);
 #else
     (void)fCpuHz;
     (void)sclHz;
@@ -57,9 +69,9 @@ AvrI2cBus::AvrI2cBus(uint32_t fCpuHz, uint32_t sclHz) noexcept {
 }
 
 bool AvrI2cBus::waitTwint() noexcept {
-#if defined(TWCR)
+#if defined(PB_TWCR)
     uint16_t loops = kTimeoutLoops;
-    while ((TWCR & static_cast<uint8_t>(1U << TWINT)) == 0U) {
+    while ((PB_TWCR & static_cast<uint8_t>(1U << TWINT)) == 0U) {
         if (--loops == 0U) {
             return false;
         }
@@ -71,12 +83,12 @@ bool AvrI2cBus::waitTwint() noexcept {
 }
 
 bool AvrI2cBus::sendStart() noexcept {
-#if defined(TWCR) && defined(TWSR)
-    TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWSTA) | (1U << TWEN));
+#if defined(PB_TWCR) && defined(PB_TWSR)
+    PB_TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWSTA) | (1U << TWEN));
     if (!waitTwint()) {
         return false;
     }
-    const uint8_t status = static_cast<uint8_t>(TWSR & kTwStatusMask);
+    const uint8_t status = static_cast<uint8_t>(PB_TWSR & kTwStatusMask);
     return (status == kTwStart) || (status == kTwRepStart);
 #else
     return false;
@@ -84,19 +96,19 @@ bool AvrI2cBus::sendStart() noexcept {
 }
 
 void AvrI2cBus::sendStop() noexcept {
-#if defined(TWCR)
-    TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWSTO) | (1U << TWEN));
+#if defined(PB_TWCR)
+    PB_TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWSTO) | (1U << TWEN));
 #endif
 }
 
 bool AvrI2cBus::sendByte(uint8_t data, uint8_t expectedStatus) noexcept {
-#if defined(TWCR) && defined(TWDR) && defined(TWSR)
-    TWDR = data;
-    TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWEN));
+#if defined(PB_TWCR) && defined(PB_TWDR) && defined(PB_TWSR)
+    PB_TWDR = data;
+    PB_TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWEN));
     if (!waitTwint()) {
         return false;
     }
-    return (static_cast<uint8_t>(TWSR & kTwStatusMask)) == expectedStatus;
+    return (static_cast<uint8_t>(PB_TWSR & kTwStatusMask)) == expectedStatus;
 #else
     (void)data;
     (void)expectedStatus;
@@ -105,17 +117,17 @@ bool AvrI2cBus::sendByte(uint8_t data, uint8_t expectedStatus) noexcept {
 }
 
 bool AvrI2cBus::receiveByte(bool sendAck, uint8_t& outByte) noexcept {
-#if defined(TWCR) && defined(TWDR) && defined(TWSR)
+#if defined(PB_TWCR) && defined(PB_TWDR) && defined(PB_TWSR)
     const uint8_t ackBit = sendAck ? static_cast<uint8_t>(1U << TWEA) : 0U;
-    TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWEN) | ackBit);
+    PB_TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWEN) | ackBit);
     if (!waitTwint()) {
         return false;
     }
     const uint8_t expected = sendAck ? kTwMrDataAck : kTwMrDataNack;
-    if ((static_cast<uint8_t>(TWSR & kTwStatusMask)) != expected) {
+    if ((static_cast<uint8_t>(PB_TWSR & kTwStatusMask)) != expected) {
         return false;
     }
-    outByte = TWDR;
+    outByte = PB_TWDR;
     return true;
 #else
     (void)sendAck;
