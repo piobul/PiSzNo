@@ -7,7 +7,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
+#include <new>
 #include <fstream>
 #include <sstream>
 #include <utility>
@@ -87,9 +87,7 @@ bool SharedMemoryStore::init(const std::string& csvPath) {
         return false;
     }
 
-    auto* blk = static_cast<SharedStateBlock*>(mem);
-    std::memset(blk, 0, sizeof(SharedStateBlock));
-    blk->config = SharedConfigData{};
+    auto* blk = new (mem) SharedStateBlock{};
 
     pthread_mutexattr_t attr{};
     if (::pthread_mutexattr_init(&attr) != 0) {
