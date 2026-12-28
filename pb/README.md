@@ -7,16 +7,20 @@ It models the sensor buses/groups of the PiSzNo weather station and stores measu
 
 TODO: 1–2 sentences about possible uses outside this project.
 
-## Classes (planned, partially skeletonized)
+## Classes
+
+Implemented: `Measurement<T>`, `RingBuffer<T, N>`, the bus interfaces, `Sensor`, `I2c` and `OneWire`.
+In progress: `WeatherStation` (header only, not built yet).
 
 | Class | Role |
 |---|---|
-| `Sensors` | Abstract base class for sensor groups/buses |
-| `I2c` | Subclass handling I2C sensors (`BMP280` atmospheric pressure, fixed-point ×100) |
-| `OneWire` | Subclass handling 1-Wire / single-pin sensors (`DS18B20` and `DHT11` on separate pins, fixed-point ×100) |
+| `Sensor` | Abstract base class of all sensor drivers: `init()`, `read()`, `readings()` (polymorphic access to results), `name()` |
+| `I2c` | Driver of the BMP280 barometer on I2C: atmospheric pressure in Pa (32-bit integer compensation from the datasheet) |
+| `OneWire` | Driver of the DS18B20 thermometer (1-Wire, CRC8) and the DHT11 sensor (single pin, pulse widths); values ×100 |
+| `I2cBus`, `OneWireBus`, `DigitalPin` | Interfaces to the hardware; the microcontroller implements them, PC tests use mock buses |
 | `Measurement<T>` | One measurement value with optional timestamp; sensors use `Measurement<int32_t>` (×100) |
-| `RingBuffer<T, N>` | Ring buffer with size known at compile time |
-| `WeatherStation` | Collects `Sensors` instances and holds the measurement buffer |
+| `RingBuffer<T, N>` | Ring buffer with size known at compile time; a full buffer overwrites the oldest element |
+| `WeatherStation` | Combines a 1-Wire and an I2C sensor, keeps a history of samples and computes min, max, average and the pressure trend |
 
 Class diagram: `docs/class_diagram.puml`.
 
@@ -27,10 +31,23 @@ Class diagram: `docs/class_diagram.puml`.
 - No exceptions and no STL on the microcontroller; setters return `bool`.
 - No microcontroller-specific headers inside the core library logic; hardware access is isolated so it can be tested on PC.
 - Doxygen comments only in `.hpp` files.
+- The firmware does not use the Arduino core, so it must define empty `operator delete(void*)` and
+  `operator delete(void*, unsigned int)` (needed by the virtual destructors; there is no heap).
 
 ## Building
 
-- **On a PC:** TODO: add CMake commands.
+- **On a PC** (from the repository root; needs CMake and a C++17 compiler):
+
+  ```
+  cmake -S . -B build
+  cmake --build build
+  ```
+
+  All checks in one step (Debug and Release tests, sanitizers, AVR build; needs `avr-gcc` for the last one):
+
+  ```
+  bash pb/verify.sh
+  ```
 - **On the microcontroller:** the firmware in `firmware/` uses the library through
   `lib_deps = symlink://../pb` in its `platformio.ini`.
 
@@ -40,7 +57,13 @@ TODO: short example, see `examples/main.cpp`.
 
 ## Tests
 
-TODO: how to run the unit tests.
+From the repository root, after building:
+
+```
+cd build && ctest
+```
+
+Tests use plain `assert` and mock buses from `tests/mock_buses.hpp`.
 
 ## Report
 

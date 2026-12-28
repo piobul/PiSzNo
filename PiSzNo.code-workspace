@@ -5,8 +5,8 @@
       "path": "firmware"
     },
     {
-      "name": "pb",
-      "path": "pb"
+      "name": "network",
+      "path": "network"
     },
     {
       "name": "Caly folder",

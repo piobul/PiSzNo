@@ -11,7 +11,6 @@ namespace pb {
  *
  *  @tparam T number type of the value, for example int32_t (fixed point) or float
  */
-
 template <typename T>
 class Measurement {
    public:

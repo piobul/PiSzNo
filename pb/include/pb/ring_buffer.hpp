@@ -1,5 +1,4 @@
-#ifndef PB_RING_BUFFER_HPP
-#define PB_RING_BUFFER_HPP
+#pragma once
 
 #include <stddef.h>
 
@@ -12,7 +11,7 @@ namespace pb {
  * no exceptions). When the buffer is full, pushing a new element overwrites the
  * oldest stored element.
  *
- * @tparam T Type of stored elements (must be default-constructble and assignable).
+ * @tparam T Type of stored elements (must be default-constructible and assignable).
  * @tparam N Maximum number of elements in the buffer (must be greater than 0).
  */
 template <typename T, size_t N>
@@ -28,7 +27,7 @@ class RingBuffer {
     /**
      * @brief Constructs a ring buffer initialized from an existing array.
      *
-     * Elements are inserted in order from index 0 to count -1. If count exceeds N,
+     * Elements are inserted in order from index 0 to count - 1. If count exceeds N,
      * the oldest elements are overwritten so the newest N elements remain.
      *
      * @param items Pointer to the source array (ignored if nullptr).
@@ -44,24 +43,28 @@ class RingBuffer {
     }
 
     /**
-     * @brief INserts a new element at the back of the buffer.
+     * @brief Inserts a new element at the back of the buffer.
      *
      * If the buffer is already full (size() == N), the oldest element is
      * overwritten and the read head advances to the next oldest element.
      *
      * @param item Element to insert into the buffer.
-     * @return Always returns true because overflow overwrites the oldest entry.
+     * @return true if stored without loss, false if the oldest element was overwritten.
      */
     bool push(const T& item) {
         buffer_[tail_] = item;
-        tail_ = (tail_ + 1) % N;
-
-        if (count_ == N) {
-            head_ = (head_ + 1) % N;
-        } else {
-            ++count_;
+        if (++tail_ == N) {
+            tail_ = 0;
         }
 
+        if (count_ == N) {
+            if (++head_ == N) {
+                head_ = 0;
+            }
+            return false;
+        }
+
+        ++count_;
         return true;
     }
 
@@ -77,9 +80,32 @@ class RingBuffer {
         }
 
         out = buffer_[head_];
-        head_ = (head_ + 1) % N;
+        if (++head_ == N) {
+            head_ = 0;
+        }
         --count_;
 
+        return true;
+    }
+
+    /**
+     * @brief Safely reads an element by logical age without removing it.
+     *
+     * @param index Logical offset from the oldest element (0 <= index < size()).
+     * @param out Reference where the element is copied on success.
+     * @return true if index < size() and @p out was written, false otherwise.
+     */
+    bool get(size_t index, T& out) const noexcept {
+        if (index >= count_) {
+            return false;
+        }
+
+        size_t pos = head_ + index;
+        if (pos >= N) {
+            pos -= N;
+        }
+
+        out = buffer_[pos];
         return true;
     }
 
@@ -94,7 +120,11 @@ class RingBuffer {
      * @return Mutable reference to the requested element.
      */
     T& operator[](size_t index) {
-        return buffer_[(head_ + index) % N];
+        size_t pos = head_ + index;
+        if (pos >= N) {
+            pos -= N;
+        }
+        return buffer_[pos];
     }
 
     /**
@@ -108,7 +138,11 @@ class RingBuffer {
      * @return Const reference to the requested element.
      */
     const T& operator[](size_t index) const {
-        return buffer_[(head_ + index) % N];
+        size_t pos = head_ + index;
+        if (pos >= N) {
+            pos -= N;
+        }
+        return buffer_[pos];
     }
 
     /**
@@ -152,5 +186,3 @@ class RingBuffer {
 };
 
 }  // namespace pb
-
-#endif  // PB_RING_BUFFER_HPP

@@ -1,3 +1,5 @@
+#undef NDEBUG
+
 #include <assert.h>
 #include <stdint.h>
 
@@ -15,6 +17,7 @@ void testDefaultAndEmptyState() {
 
     int32_t out = 0;
     assert(!buf.pop(out));
+    assert(!buf.get(0, out));
 }
 
 void testPushPopAndIndexing() {
@@ -51,7 +54,7 @@ void testOverwriteWhenFull() {
     assert(buf.full());
 
     // Overflow: 4 overwrites 1; order should now be [2, 3, 4]
-    assert(buf.push(4));
+    assert(!buf.push(4));
     assert(buf.size() == 3);
     assert(buf.full());
     assert(buf[0] == 2);
@@ -59,7 +62,7 @@ void testOverwriteWhenFull() {
     assert(buf[2] == 4);
 
     // Second overflow: 5 overwrites 2; order should now be [3, 4, 5]
-    assert(buf.push(5));
+    assert(!buf.push(5));
     assert(buf[0] == 3);
     assert(buf[1] == 4);
     assert(buf[2] == 5);
@@ -69,6 +72,25 @@ void testOverwriteWhenFull() {
     assert(buf.pop(out) && out == 4);
     assert(buf.pop(out) && out == 5);
     assert(buf.empty());
+}
+
+void testGet() {
+    pb::RingBuffer<int32_t, 3> buf;
+    int32_t out = -1;
+    assert(!buf.get(0, out));
+
+    buf.push(10);
+    buf.push(20);
+    buf.push(30);
+    buf.push(40);  // overwrites 10 -> [20, 30, 40]
+
+    assert(buf.get(0, out) && out == 20);
+    assert(buf.get(1, out) && out == 30);
+    assert(buf.get(2, out) && out == 40);
+
+    out = 99;
+    assert(!buf.get(3, out));
+    assert(out == 99);
 }
 
 void testArrayConstructorAndMeasurements() {
@@ -94,6 +116,7 @@ int main() {
     testDefaultAndEmptyState();
     testPushPopAndIndexing();
     testOverwriteWhenFull();
+    testGet();
     testArrayConstructorAndMeasurements();
     return 0;
 }

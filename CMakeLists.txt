@@ -7,3 +7,4 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 enable_testing()
 add_subdirectory(pb)
+if(UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING) add_subdirectory(network) endif()
