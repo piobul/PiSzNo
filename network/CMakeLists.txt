@@ -21,6 +21,7 @@ target_compile_options(piszno_net_common PRIVATE
 # Moduły serwera (teraz shared_state.cpp; w kroku 3 dojdzie server/uart_reader.cpp)
 set(NET_SERVER_LIB_SOURCES
     server/shared_state.cpp
+    server/uart_reader.cpp
 )
 if(NET_SERVER_LIB_SOURCES)
     add_library(piszno_net_server STATIC ${NET_SERVER_LIB_SOURCES})
@@ -42,6 +43,7 @@ enable_testing()
 set(NET_TESTS
     tlv
     shared_state
+    uart_reader
 )
 
 foreach(test_name IN LISTS NET_TESTS)
