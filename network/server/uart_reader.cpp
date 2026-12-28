@@ -59,7 +59,7 @@ bool parseTempField(const std::string& raw, int32_t& outX100) {
     if (s.empty() || s == "BLAD") {
         return false;
     }
-    if (!stripSuffix(s, "\xC2\xB0C")) {
+    if (!stripSuffix(s, "\xC2\xB0" "C")) {
         stripSuffix(s, "C");
     }
     return UartReader::parseFixedX100(s, outX100);
