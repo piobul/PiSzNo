@@ -1,9 +1,8 @@
 #undef NDEBUG
-#include <sys/socket.h>
-#include <unistd.h>
-
 #include <cassert>
 #include <cstdint>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <vector>
 
 #include "../common/tlv.hpp"
@@ -44,7 +43,8 @@ void testProtocolPayloadsRoundTrip() {
     // 1) MEASURE_REPLY: count (u8) + count * [sensor_id (u8), value (i32), timestamp (u32)]
     piszno::net::MeasurementSnapshot snap{};
     snap.timestamp = 1734300000U;
-    snap.validMask = piszno::net::kValidDht11Temp | piszno::net::kValidDs18b20Temp | piszno::net::kValidBmp280Press;
+    snap.validMask = piszno::net::kValidDht11Temp | piszno::net::kValidDs18b20Temp |
+                     piszno::net::kValidBmp280Press;
     snap.dht11TempX100 = 2300;
     snap.ds18b20TempX100 = -425;
     snap.bmp280PressPa = 101325;
@@ -92,7 +92,8 @@ void testProtocolPayloadsRoundTrip() {
     assert(parsedCfg.tempMinX100 == -1000);
 
     // 4) CONFIG_SET: key (u8) + value (u32)
-    const auto setFrame = piszno::net::makeConfigSetFrame(piszno::net::ConfigKey::TempMaxX100, 3250U);
+    const auto setFrame =
+        piszno::net::makeConfigSetFrame(piszno::net::ConfigKey::TempMaxX100, 3250U);
     piszno::net::ConfigKey parsedKey{};
     uint32_t parsedVal = 0U;
     assert(piszno::net::parseConfigSetPayload(setFrame.value, parsedKey, parsedVal));

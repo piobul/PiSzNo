@@ -1,8 +1,7 @@
 #include "tlv.hpp"
 
-#include <unistd.h>
-
 #include <cerrno>
+#include <unistd.h>
 
 namespace piszno::net {
 
@@ -89,10 +88,13 @@ void writeU32Be(uint8_t* dst, uint32_t val) noexcept {
     dst[3] = static_cast<uint8_t>(val & 0xFFU);
 }
 
-void writeI32Be(uint8_t* dst, int32_t val) noexcept { writeU32Be(dst, static_cast<uint32_t>(val)); }
+void writeI32Be(uint8_t* dst, int32_t val) noexcept {
+    writeU32Be(dst, static_cast<uint32_t>(val));
+}
 
 uint16_t readU16Be(const uint8_t* src) noexcept {
-    return static_cast<uint16_t>((static_cast<uint16_t>(src[0]) << 8U) | static_cast<uint16_t>(src[1]));
+    return static_cast<uint16_t>((static_cast<uint16_t>(src[0]) << 8U) |
+                                 static_cast<uint16_t>(src[1]));
 }
 
 uint32_t readU32Be(const uint8_t* src) noexcept {
@@ -100,9 +102,12 @@ uint32_t readU32Be(const uint8_t* src) noexcept {
            (static_cast<uint32_t>(src[2]) << 8U) | static_cast<uint32_t>(src[3]);
 }
 
-int32_t readI32Be(const uint8_t* src) noexcept { return static_cast<int32_t>(readU32Be(src)); }
+int32_t readI32Be(const uint8_t* src) noexcept {
+    return static_cast<int32_t>(readU32Be(src));
+}
 
-bool encodeFrame(FrameType type, const std::vector<uint8_t>& payload, std::vector<uint8_t>& outWire) {
+bool encodeFrame(FrameType type, const std::vector<uint8_t>& payload,
+                 std::vector<uint8_t>& outWire) {
     if (payload.size() > kMaxFramePayload) {
         return false;
     }
@@ -116,7 +121,8 @@ bool encodeFrame(FrameType type, const std::vector<uint8_t>& payload, std::vecto
     return true;
 }
 
-bool decodeFrame(const uint8_t* wireData, size_t wireLen, TlvFrame& outFrame, size_t* bytesConsumed) {
+bool decodeFrame(const uint8_t* wireData, size_t wireLen, TlvFrame& outFrame,
+                 size_t* bytesConsumed) {
     if (wireData == nullptr || wireLen < kTlvHeaderSize) {
         return false;
     }
@@ -153,15 +159,19 @@ std::vector<SensorRecord> snapshotToRecords(const MeasurementSnapshot& snapshot)
         records.push_back(SensorRecord{SensorId::Dht11Hum, snapshot.dht11HumX100, snapshot.timestamp});
     }
     if ((snapshot.validMask & kValidDs18b20Temp) != 0U) {
-        records.push_back(SensorRecord{SensorId::Ds18b20Temp, snapshot.ds18b20TempX100, snapshot.timestamp});
+        records.push_back(
+            SensorRecord{SensorId::Ds18b20Temp, snapshot.ds18b20TempX100, snapshot.timestamp});
     }
     if ((snapshot.validMask & kValidBmp280Press) != 0U) {
-        records.push_back(SensorRecord{SensorId::Bmp280Press, snapshot.bmp280PressPa, snapshot.timestamp});
+        records.push_back(
+            SensorRecord{SensorId::Bmp280Press, snapshot.bmp280PressPa, snapshot.timestamp});
     }
     return records;
 }
 
-TlvFrame makeEmptyFrame(FrameType type) { return TlvFrame{type, {}}; }
+TlvFrame makeEmptyFrame(FrameType type) {
+    return TlvFrame{type, {}};
+}
 
 TlvFrame makeAnnounceFrame(uint16_t tcpPort) {
     TlvFrame frame{FrameType::Announce, std::vector<uint8_t>(kAnnounceWireSize, 0U)};
@@ -196,7 +206,8 @@ TlvFrame makeHistoryGetFrame(uint32_t sinceTs, uint16_t maxSnapshots) {
     return frame;
 }
 
-bool parseHistoryGetPayload(const std::vector<uint8_t>& payload, uint32_t& outSinceTs, uint16_t& outMaxSnapshots) {
+bool parseHistoryGetPayload(const std::vector<uint8_t>& payload, uint32_t& outSinceTs,
+                            uint16_t& outMaxSnapshots) {
     if (payload.empty()) {
         outSinceTs = 0U;
         outMaxSnapshots = 0U;
@@ -212,7 +223,8 @@ bool parseHistoryGetPayload(const std::vector<uint8_t>& payload, uint32_t& outSi
 
 TlvFrame makeMeasureReplyFrame(const std::vector<SensorRecord>& records) {
     const size_t count = (records.size() > 255U) ? 255U : records.size();
-    TlvFrame frame{FrameType::MeasureReply, std::vector<uint8_t>(1U + count * kSensorRecordWireSize, 0U)};
+    TlvFrame frame{FrameType::MeasureReply,
+                   std::vector<uint8_t>(1U + count * kSensorRecordWireSize, 0U)};
     frame.value[0] = static_cast<uint8_t>(count);
     for (size_t i = 0; i < count; ++i) {
         serializeSensorRecord(records[i], &frame.value[1U + i * kSensorRecordWireSize]);
@@ -224,7 +236,8 @@ TlvFrame makeMeasureReplyFrame(const MeasurementSnapshot& snapshot) {
     return makeMeasureReplyFrame(snapshotToRecords(snapshot));
 }
 
-bool parseMeasureReplyPayload(const std::vector<uint8_t>& payload, std::vector<SensorRecord>& outRecords) {
+bool parseMeasureReplyPayload(const std::vector<uint8_t>& payload,
+                              std::vector<SensorRecord>& outRecords) {
     if (payload.empty()) {
         return false;
     }
@@ -248,7 +261,8 @@ TlvFrame makeHistoryReplyFrame(const std::vector<SensorRecord>& records) {
     const size_t maxRecords = (static_cast<size_t>(kMaxFramePayload) - 2U) / kSensorRecordWireSize;
     const size_t count = (records.size() > maxRecords) ? maxRecords : records.size();
 
-    TlvFrame frame{FrameType::HistoryReply, std::vector<uint8_t>(2U + count * kSensorRecordWireSize, 0U)};
+    TlvFrame frame{FrameType::HistoryReply,
+                   std::vector<uint8_t>(2U + count * kSensorRecordWireSize, 0U)};
     writeU16Be(frame.value.data(), static_cast<uint16_t>(count));
     for (size_t i = 0; i < count; ++i) {
         serializeSensorRecord(records[i], &frame.value[2U + i * kSensorRecordWireSize]);
@@ -266,7 +280,8 @@ TlvFrame makeHistoryReplyFrame(const std::vector<MeasurementSnapshot>& snapshots
     return makeHistoryReplyFrame(allRecords);
 }
 
-bool parseHistoryReplyPayload(const std::vector<uint8_t>& payload, std::vector<SensorRecord>& outRecords) {
+bool parseHistoryReplyPayload(const std::vector<uint8_t>& payload,
+                              std::vector<SensorRecord>& outRecords) {
     if (payload.size() < 2U) {
         return false;
     }
@@ -288,7 +303,8 @@ bool parseHistoryReplyPayload(const std::vector<uint8_t>& payload, std::vector<S
 
 TlvFrame makeConfigReplyFrame(const std::vector<ConfigEntry>& entries) {
     const size_t count = (entries.size() > 255U) ? 255U : entries.size();
-    TlvFrame frame{FrameType::ConfigReply, std::vector<uint8_t>(1U + count * kConfigEntryWireSize, 0U)};
+    TlvFrame frame{FrameType::ConfigReply,
+                   std::vector<uint8_t>(1U + count * kConfigEntryWireSize, 0U)};
     frame.value[0] = static_cast<uint8_t>(count);
     for (size_t i = 0; i < count; ++i) {
         const size_t offset = 1U + i * kConfigEntryWireSize;
@@ -309,7 +325,8 @@ TlvFrame makeConfigReplyFrame(const SharedConfigData& config) {
     return makeConfigReplyFrame(entries);
 }
 
-bool parseConfigReplyPayload(const std::vector<uint8_t>& payload, std::vector<ConfigEntry>& outEntries) {
+bool parseConfigReplyPayload(const std::vector<uint8_t>& payload,
+                             std::vector<ConfigEntry>& outEntries) {
     if (payload.empty()) {
         return false;
     }
@@ -369,7 +386,8 @@ TlvFrame makeConfigSetFrame(ConfigKey key, uint32_t value) {
     return frame;
 }
 
-bool parseConfigSetPayload(const std::vector<uint8_t>& payload, ConfigKey& outKey, uint32_t& outValue) {
+bool parseConfigSetPayload(const std::vector<uint8_t>& payload, ConfigKey& outKey,
+                           uint32_t& outValue) {
     if (payload.size() != kConfigEntryWireSize || !isKnownConfigKey(payload[0])) {
         return false;
     }

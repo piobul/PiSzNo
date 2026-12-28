@@ -8,11 +8,11 @@ namespace piszno::net {
 // Multicast discovery parameters (docs/protocol.md section 2).
 inline constexpr const char* kMulticastGroup = "239.255.42.99";
 inline constexpr uint16_t kMulticastPort = 5555U;
-inline constexpr uint16_t kDefaultTcpPort = 5555U;
+inline constexpr uint16_t kDefaultTcpPort = 5556U;
 
 // TLV wire framing constants: 1 byte Type + 2 bytes Length (Big-Endian).
 inline constexpr size_t kTlvHeaderSize = 3U;
-inline constexpr uint16_t kMaxFramePayload = 3276U;
+inline constexpr uint16_t kMaxFramePayload = 32768U;
 
 enum class FrameType : uint8_t {
     MeasureGet = 0x01,
@@ -77,7 +77,7 @@ struct ConfigEntry {
     uint32_t value = 0U;
 };
 
-// Aggreagated snapshot stored in SharedState ring buffer (one per UART line).
+// Aggregated snapshot stored in SharedState ring buffer (one per UART line).
 struct MeasurementSnapshot {
     uint32_t timestamp = 0U;  // Unix epoch seconds from Linux server
     uint8_t validMask = 0U;   // Bitmask of kValid* flags
