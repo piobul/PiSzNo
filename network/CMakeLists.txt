@@ -18,8 +18,10 @@ target_compile_options(piszno_net_common PRIVATE
     -Wall -Wextra -Wpedantic
 )
 
-# Moduły serwera (rozszerzane w kolejnych krokach o shared_state.cpp i uart_reader.cpp)
-set(NET_SERVER_LIB_SOURCES "")
+# Moduły serwera (teraz shared_state.cpp; w kroku 3 dojdzie server/uart_reader.cpp)
+set(NET_SERVER_LIB_SOURCES
+    server/shared_state.cpp
+)
 if(NET_SERVER_LIB_SOURCES)
     add_library(piszno_net_server STATIC ${NET_SERVER_LIB_SOURCES})
     target_include_directories(piszno_net_server PUBLIC
@@ -39,6 +41,7 @@ enable_testing()
 
 set(NET_TESTS
     tlv
+    shared_state
 )
 
 foreach(test_name IN LISTS NET_TESTS)
