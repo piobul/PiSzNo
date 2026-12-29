@@ -165,8 +165,8 @@ bool UartReader::configureTermios(int fd, uint32_t baudRate) noexcept {
     ::cfsetispeed(&tty, speed);
     ::cfsetospeed(&tty, speed);
 
-    // 8N1, local line, enable receiver.
-    tty.c_cflag &= ~static_cast<tcflag_t>(PARENB | CSTOPB | CSIZE);
+    // 8N1, local line, enable receiver, disable HUPCL (do not drop DTR/RTS on close).
+    tty.c_cflag &= ~static_cast<tcflag_t>(PARENB | CSTOPB | CSIZE | HUPCL);
     tty.c_cflag |= static_cast<tcflag_t>(CS8 | CREAD | CLOCAL);
 #ifdef CRTSCTS
     tty.c_cflag &= ~static_cast<tcflag_t>(CRTSCTS);
@@ -178,7 +178,7 @@ bool UartReader::configureTermios(int fd, uint32_t baudRate) noexcept {
         ~static_cast<tcflag_t>(IXON | IXOFF | IXANY | IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL);
     tty.c_oflag &= ~static_cast<tcflag_t>(OPOST | ONLCR);
 
-    tty.c_cc[VMIN] = 0;
+    tty.c_cc[VMIN] = 1;
     tty.c_cc[VTIME] = 0;
 
     return ::tcsetattr(fd, TCSANOW, &tty) == 0;
@@ -280,6 +280,11 @@ IoStatus UartReader::readAvailable(std::vector<MeasurementSnapshot>& outSnapshot
                 }
             }
         } else if (rc == 0) {
+            // Na porcie tty 0 moze oznaczac brak kolejnych bajtow zamiast EOF.
+            // Fizyczne odpiecie USB zglosza POLLHUP/POLLERR lub errno=EIO/ENODEV.
+            if (::isatty(fd_) != 0) {
+                return IoStatus::Ok;
+            }
             return IoStatus::Eof;
         } else {
             if (errno == EINTR) {
