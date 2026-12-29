@@ -7,7 +7,8 @@ namespace {
 constexpr uint8_t kRegCalibStart = 0x88;
 constexpr size_t kCalibLength = 24;
 constexpr uint8_t kRegChipId = 0xD0;
-constexpr uint8_t kExpectedChipId = 0x58;
+constexpr uint8_t kExpectedBmp280ChipId = 0x58;
+constexpr uint8_t kExpectedBme280ChipId = 0x60;
 constexpr uint8_t kRegCtrlMeas = 0xF4;
 constexpr uint8_t kRegConfig = 0xF5;
 constexpr uint8_t kRegDataStart = 0xF7;
@@ -54,7 +55,7 @@ bool I2c::init() {
     if (!bus_.readRegisters(address_, kRegChipId, &chipId, 1)) {
         return false;
     }
-    if (chipId != kExpectedChipId) {
+    if (chipId != kExpectedBmp280ChipId && chipId != kExpectedBme280ChipId) {
         return false;
     }
 

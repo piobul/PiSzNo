@@ -50,7 +50,7 @@ void testAddressValidation() {
 
 void testInitRejectsWrongChipIdAndBusError() {
     pb::test::MockI2cBus bus;
-    bus.setRegister(0xD0, 0x60);  // BME280 chip ID instead of BMP280 (0x58)
+    bus.setRegister(0xD0, 0x55);  // BME280 chip ID instead of BMP280 (0x58)
 
     pb::I2c sensor(bus);
     assert(!sensor.init());

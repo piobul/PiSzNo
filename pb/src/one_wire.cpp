@@ -1,8 +1,28 @@
+#if defined(__AVR__)
+#include <avr/interrupt.h>
+#endif
+
 #include "pb/one_wire.hpp"
 
 namespace pb {
 
 namespace {
+
+class CriticalSection {
+  public:
+#if defined(__AVR__)
+    CriticalSection() noexcept : sreg_(SREG) { cli(); }
+    ~CriticalSection() noexcept { SREG = sreg_; }
+    CriticalSection(const CriticalSection&) = delete;
+    CriticalSection& operator=(const CriticalSection&) = delete;
+
+  private:
+    uint8_t sreg_;
+#else
+    CriticalSection() noexcept = default;
+    ~CriticalSection() noexcept = default;
+#endif
+};
 
 // DS18B20 ROM & memory function commands (datasheet Table 4).
 constexpr uint8_t kCmdSkipRom = 0xCC;
@@ -15,9 +35,8 @@ constexpr uint16_t kMaxConversionPolls = 2000;
 // DHT11 timing thresholds in microseconds (datasheet sections 5.2 & 5.3).
 constexpr uint32_t kDhtStartLowUs = 18000;
 constexpr uint32_t kDhtStartReleaseUs = 30;
-constexpr uint32_t kDhtResponseTimeoutUs = 200;
-constexpr uint32_t kDhtBitTimeoutUs = 150;
-constexpr uint32_t kDhtOneThresholdUs = 50;
+constexpr uint32_t kDhtResponseTimeoutUs = 300;
+constexpr uint32_t kDhtBitTimeoutUs = 200;
 
 }  // namespace
 
@@ -107,40 +126,50 @@ bool OneWire::readDht11(int32_t& tempCentiC, int32_t& humidityCentiPct) {
         return false;
     }
 
-    // Host start signal: drive LOW for >= 18 ms, then release and wait 20-40 us.
+    // Host start signal: drive LOW for >= 18 ms (interrupts stay enabled for Timer0).
     dhtPin_->writeLow();
     dhtPin_->delayUs(kDhtStartLowUs);
-    dhtPin_->release();
-    dhtPin_->delayUs(kDhtStartReleaseUs);
-
-    // DHT11 response: ~80 us LOW followed by ~80 us HIGH.
-    if (dhtPin_->measurePulseUs(false, kDhtResponseTimeoutUs) == 0U) {
-        return false;
-    }
-    if (dhtPin_->measurePulseUs(true, kDhtResponseTimeoutUs) == 0U) {
-        return false;
-    }
 
     uint8_t bytes[5]{};
-    for (uint8_t bitIdx = 0; bitIdx < 40U; ++bitIdx) {
-        if (dhtPin_->measurePulseUs(false, kDhtBitTimeoutUs) == 0U) {
+    {
+        CriticalSection guard;
+        (void)guard;
+
+        dhtPin_->release();
+        dhtPin_->delayUs(kDhtStartReleaseUs);
+
+        // DHT11 response: ~80 us LOW followed by ~80 us HIGH.
+        if (dhtPin_->measurePulseUs(false, kDhtResponseTimeoutUs) == 0U) {
             return false;
         }
-        const uint32_t highUs = dhtPin_->measurePulseUs(true, kDhtBitTimeoutUs);
-        if (highUs == 0U) {
+        if (dhtPin_->measurePulseUs(true, kDhtResponseTimeoutUs) == 0U) {
             return false;
         }
 
-        const uint8_t byteIdx = static_cast<uint8_t>(bitIdx / 8U);
-        bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] << 1U);
-        if (highUs >= kDhtOneThresholdUs) {
-            bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] | 0x01U);
+        for (uint8_t bitIdx = 0; bitIdx < 40U; ++bitIdx) {
+            const uint32_t lowUs = dhtPin_->measurePulseUs(false, kDhtBitTimeoutUs);
+            if (lowUs == 0U) {
+                return false;
+            }
+            const uint32_t highUs = dhtPin_->measurePulseUs(true, kDhtBitTimeoutUs);
+            if (highUs == 0U) {
+                return false;
+            }
+
+            const uint8_t byteIdx = static_cast<uint8_t>(bitIdx / 8U);
+            bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] << 1U);
+            if (highUs > lowUs) {
+                bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] | 0x01U);
+            }
         }
     }
 
     const uint8_t checksum = static_cast<uint8_t>(static_cast<uint16_t>(bytes[0]) + static_cast<uint16_t>(bytes[1]) +
                                                   static_cast<uint16_t>(bytes[2]) + static_cast<uint16_t>(bytes[3]));
     if (bytes[4] != checksum) {
+        return false;
+    }
+    if (bytes[0] == 0U && bytes[1] == 0U && bytes[2] == 0U && bytes[3] == 0U) {
         return false;
     }
 

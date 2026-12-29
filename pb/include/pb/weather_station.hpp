@@ -58,7 +58,11 @@ struct ChannelStats {
 class WeatherStation {
    public:
     static constexpr int32_t kInvalidValue = pb::kInvalidValue;
-    static constexpr size_t kHistoryCapacity = 16;
+    #if defined(__AVR__)
+        static constexpr size_t kHistoryCapacity = 2;
+    #else
+        static constexpr size_t kHistoryCapacity = 16;
+    #endif
     /** @brief Fixed-width stream length: 4 (temp) + 4 (humidity) + 6 (pressure) + NUL = 15 bytes. */
     static constexpr size_t kFixedStreamBufferSize = 15;
 
