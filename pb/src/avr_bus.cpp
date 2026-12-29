@@ -38,7 +38,7 @@ constexpr uint8_t kTwMrDataNack = 0x58U;
 
 inline void delayOneMicrosecondCalibrated() noexcept {
     constexpr uint32_t kCyclesPerUs = F_CPU / 1000000UL;
-    constexpr uint32_t kLoopOverheadCycles = 10UL;
+    constexpr uint32_t kLoopOverheadCycles = 12UL;
     if (kCyclesPerUs > kLoopOverheadCycles) {
         __builtin_avr_delay_cycles(kCyclesPerUs - kLoopOverheadCycles);
     } else {
@@ -98,6 +98,12 @@ bool AvrI2cBus::sendStart() noexcept {
 void AvrI2cBus::sendStop() noexcept {
 #if defined(PB_TWCR)
     PB_TWCR = static_cast<uint8_t>((1U << TWINT) | (1U << TWSTO) | (1U << TWEN));
+    uint16_t loops = kTimeoutLoops;
+    while ((PB_TWCR & static_cast<uint8_t>(1U << TWSTO)) != 0U) {
+        if (--loops == 0U) {
+            break;
+        }
+    }
 #endif
 }
 
@@ -190,7 +196,7 @@ void AvrOneWireBus::writeLow() noexcept {
 
 void AvrOneWireBus::release() noexcept {
     *ddr_ = static_cast<uint8_t>(*ddr_ & static_cast<uint8_t>(~mask_));
-    *port_ = static_cast<uint8_t>(*port_ & static_cast<uint8_t>(~mask_));
+    *port_ = static_cast<uint8_t>(*port_ | mask_);
 }
 
 bool AvrOneWireBus::readPin() const noexcept { return ((*pin_) & mask_) != 0U; }
@@ -290,25 +296,30 @@ void AvrDigitalPin::delayUs(uint32_t microseconds) {
 }
 
 uint32_t AvrDigitalPin::measurePulseUs(bool level, uint32_t timeoutUs) {
-    uint32_t waitUs = 0;
-    while (readPin() != level) {
-        if (waitUs >= timeoutUs) {
+    volatile uint8_t* const pin = pin_;
+    const uint8_t mask = mask_;
+    const uint8_t expected = level ? mask : 0U;
+    const uint16_t maxTicks = (timeoutUs > 65535UL) ? 65535U : static_cast<uint16_t>(timeoutUs);
+
+    uint16_t waitTicks = 0U;
+    while ((*pin & mask) != expected) {
+        if (waitTicks >= maxTicks) {
             return 0U;
         }
         delayOneMicrosecondCalibrated();
-        ++waitUs;
+        ++waitTicks;
     }
 
-    uint32_t pulseUs = 0;
-    while (readPin() == level) {
-        if (pulseUs >= timeoutUs) {
+    uint16_t pulseTicks = 0U;
+    while ((*pin & mask) == expected) {
+        if (pulseTicks >= maxTicks) {
             return 0U;
         }
         delayOneMicrosecondCalibrated();
-        ++pulseUs;
+        ++pulseTicks;
     }
 
-    return (pulseUs == 0U) ? 1U : pulseUs;
+    return (pulseTicks == 0U) ? 1U : pulseTicks;
 }
 
 }  // namespace pb

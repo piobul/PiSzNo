@@ -12,7 +12,7 @@
 #include "pb/one_wire.hpp"
 #include "pb/weather_station.hpp"
 
-// Required by avr-g++ for classes with virtual destructors when linking without the Arduino core.
+// Wymagane przez avr-g++ dla klas z wirtualnymi destruktorami bez rdzenia Arduino (brak sterty).
 void operator delete(void*) noexcept {}
 void operator delete(void*, size_t) noexcept {}
 
@@ -109,14 +109,20 @@ void uartPrintSample(const pb::WeatherSample& s) {
 int main() {
     uartInit(9600UL);
 
-    // TWI0 hardware pins on ATmega328PB: PC4 = SDA, PC5 = SCL.
-    // Set bmp280 address to 0x77 if SDO is pulled high (default is 0x76).
+    // Bezpieczeństwo dla BMP280 (3,3 V bez konwertera): wyłączone pull-upy 5 V na PC4/PC5 (open-drain dla TWI0).
+    DDRC  &= static_cast<uint8_t>(~((1U << PC4) | (1U << PC5)));
+    PORTC &= static_cast<uint8_t>(~((1U << PC4) | (1U << PC5)));
+
+    // TWI0 na ATmega328PB: PC4 = SDA0, PC5 = SCL0.
+    // Jeśli przy przewodach bez konwertera pojawią się błędy odczytu, zmniejsz prędkość do 50000UL.
     pb::AvrI2cBus i2cBus(F_CPU, 100000UL);
-    // Adjust DS18B20 and DHT11 port/pin assignments to match your breadboard wiring.
-    pb::AvrOneWireBus oneWireBus(DDRB, PORTB, PINB, PB0);
-    pb::AvrDigitalPin dhtPin(DDRD, PORTD, PIND, PD2);
+
+    // Piny zgodne z design-lab/week-3.
+    pb::AvrOneWireBus oneWireBus(DDRC, PORTC, PINC, PC2);  // DS18B20
+    pb::AvrDigitalPin dhtPin(DDRD, PORTD, PIND, PD3);      // DHT11
 
     pb::OneWire oneWireSensor(oneWireBus, dhtPin);
+    // Domyślny adres BMP280 to 0x76 (SDO -> GND); jeśli SDO jest na 3,3 V, przekaż adres 0x77.
     pb::I2c bmp280Sensor(i2cBus);
     pb::WeatherStation station(oneWireSensor, bmp280Sensor);
 
