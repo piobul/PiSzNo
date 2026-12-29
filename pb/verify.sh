@@ -28,10 +28,11 @@ done
 
 echo "=== [4/4] AVR (atmega328p) build + size ==="
 cat << 'EOF' > /tmp/pb_avr_check.cpp
+#include <avr/io.h>
 #include <stddef.h>
 #include <stdint.h>
 
-#include "pb/bus.hpp"
+#include "pb/avr_bus.hpp"
 #include "pb/i2c.hpp"
 #include "pb/one_wire.hpp"
 #include "pb/weather_station.hpp"
@@ -39,24 +40,12 @@ cat << 'EOF' > /tmp/pb_avr_check.cpp
 void operator delete(void*) noexcept {}
 void operator delete(void*, size_t) noexcept {}
 
-class DummyI2c : public pb::I2cBus {
-  public:
-    bool writeRegister(uint8_t, uint8_t, uint8_t) override { return true; }
-    bool readRegisters(uint8_t, uint8_t, uint8_t*, size_t) override { return false; }
-};
-
-class DummyOneWire : public pb::OneWireBus {
-  public:
-    bool reset() override { return true; }
-    void writeByte(uint8_t) override {}
-    uint8_t readByte() override { return 0xFF; }
-};
-
 int main() {
-    DummyI2c i2cBus;
-    DummyOneWire owBus;
+    pb::AvrI2cBus i2cBus(16000000UL, 50000UL);
+    pb::AvrOneWireBus owBus(DDRC, PORTC, PINC, PC2);
+    pb::AvrDigitalPin dhtPin(DDRD, PORTD, PIND, PD3);
     pb::I2c bmp(i2cBus);
-    pb::OneWire ow(owBus);
+    pb::OneWire ow(owBus, dhtPin);
     pb::WeatherStation station(ow, bmp);
     station.init();
     station.sample();
@@ -66,7 +55,7 @@ int main() {
 }
 EOF
 
-avr-g++ -mmcu=atmega328p -std=gnu++17 -Os -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti \
+avr-g++ -mmcu=atmega328p -DF_CPU=16000000UL -std=gnu++17 -Os -Wall -Wextra -Wpedantic -fno-exceptions -fno-rtti \
     -ffunction-sections -fdata-sections -Wl,--gc-sections \
     -Ipb/include "${SRC_FILES[@]}" /tmp/pb_avr_check.cpp -o /tmp/pb_avr_check.elf
 avr-size --format=avr --mcu=atmega328p /tmp/pb_avr_check.elf
