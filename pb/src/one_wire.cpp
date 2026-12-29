@@ -15,9 +15,8 @@ constexpr uint16_t kMaxConversionPolls = 2000;
 // DHT11 timing thresholds in microseconds (datasheet sections 5.2 & 5.3).
 constexpr uint32_t kDhtStartLowUs = 18000;
 constexpr uint32_t kDhtStartReleaseUs = 30;
-constexpr uint32_t kDhtResponseTimeoutUs = 200;
-constexpr uint32_t kDhtBitTimeoutUs = 150;
-constexpr uint32_t kDhtOneThresholdUs = 50;
+constexpr uint32_t kDhtResponseTimeoutUs = 300;
+constexpr uint32_t kDhtBitTimeoutUs = 200;
 
 }  // namespace
 
@@ -123,7 +122,8 @@ bool OneWire::readDht11(int32_t& tempCentiC, int32_t& humidityCentiPct) {
 
     uint8_t bytes[5]{};
     for (uint8_t bitIdx = 0; bitIdx < 40U; ++bitIdx) {
-        if (dhtPin_->measurePulseUs(false, kDhtBitTimeoutUs) == 0U) {
+        const uint32_t lowUs = dhtPin_->measurePulseUs(false, kDhtBitTimeoutUs);
+        if (lowUs == 0U) {
             return false;
         }
         const uint32_t highUs = dhtPin_->measurePulseUs(true, kDhtBitTimeoutUs);
@@ -133,7 +133,7 @@ bool OneWire::readDht11(int32_t& tempCentiC, int32_t& humidityCentiPct) {
 
         const uint8_t byteIdx = static_cast<uint8_t>(bitIdx / 8U);
         bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] << 1U);
-        if (highUs >= kDhtOneThresholdUs) {
+        if (highUs > lowUs) {
             bytes[byteIdx] = static_cast<uint8_t>(bytes[byteIdx] | 0x01U);
         }
     }
@@ -141,6 +141,9 @@ bool OneWire::readDht11(int32_t& tempCentiC, int32_t& humidityCentiPct) {
     const uint8_t checksum = static_cast<uint8_t>(static_cast<uint16_t>(bytes[0]) + static_cast<uint16_t>(bytes[1]) +
                                                   static_cast<uint16_t>(bytes[2]) + static_cast<uint16_t>(bytes[3]));
     if (bytes[4] != checksum) {
+        return false;
+    }
+    if (bytes[0] == 0U && bytes[1] == 0U && bytes[2] == 0U && bytes[3] == 0U) {
         return false;
     }
 
