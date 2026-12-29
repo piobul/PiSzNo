@@ -25,36 +25,22 @@
 void operator delete(void*) noexcept {}
 void operator delete(void*, size_t) noexcept {}
 
-extern uint8_t __heap_start;
-
 Uart   uart;
 Lcd    lcd;
 Button button;
 SdCard sdCard;  // Oczekiwana nazwa dla extern SdCard sdCard w diskio.cpp
-
-ISR(BADISR_vect) {
-    uart.println_P(PSTR("!!! BADISR !!!"));
-    while (true) {}
-}
 
 FATFS   fs;
 bool    fsMounted = false;
 FRESULT lastFatErr = FR_OK;
 
 pb::WeatherSample currentSample{};
-uint32_t lastReadTime    = 0;
-uint32_t alertStartTime  = 0;
-bool showingAlert        = false;
-bool showPressureOnLcd   = false;
+uint32_t lastReadTime   = 0;
+uint32_t alertStartTime = 0;
+bool showingAlert       = false;
+bool showPressureOnLcd  = false;
 
 namespace {
-
-uint16_t freeRamBytes() {
-    uint8_t topOfStack = 0;
-    return static_cast<uint16_t>(
-        reinterpret_cast<uintptr_t>(&topOfStack) -
-        reinterpret_cast<uintptr_t>(&__heap_start));
-}
 
 void lcdPrint_P(const char* progmemStr) {
     char c;
@@ -305,9 +291,6 @@ ISR(TIMER0_COMPA_vect) {
 }
 
 int main() {
-    const uint8_t resetFlags = MCUSR;
-    MCUSR = 0;
-
     Timer::init();
     uart.init(9600UL);
     lcd.init();
@@ -326,21 +309,13 @@ int main() {
     pb::WeatherStation station(oneWireSensor, bmp280Sensor);
     station.init();
 
-    uart.print_P(PSTR("=== Start (MCUSR="));
-    uart.printInt(resetFlags);
-    uart.print_P(PSTR(", freeRAM="));
-    uart.printInt(freeRamBytes());
-    uart.println_P(PSTR(") ==="));
-
+    uart.println_P(PSTR("=== Start systemu (ATmega328PB + pb + FatFs) ==="));
     lcd.setCursor(0, 0);
     lcdPrint_P(PSTR("ATmega328PB AVR"));
     lcd.setCursor(0, 1);
     lcdPrint_P(PSTR("Start systemu..."));
 
-    uart.println_P(PSTR("[2] przed f_mount"));
     lastFatErr = f_mount(&fs, "", 1);
-    uart.println_P(PSTR("[3] po f_mount"));
-
     if (lastFatErr == FR_OK) {
         fsMounted = true;
         uart.println_P(PSTR("[SD] Karta FAT32 OK."));
