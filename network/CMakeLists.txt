@@ -60,3 +60,21 @@ foreach(test_name IN LISTS NET_TESTS)
     )
     add_test(NAME net_test_${test_name} COMMAND net_test_${test_name})
 endforeach()
+
+# Pliki wykonywalne serwera i klienta konsolowego
+add_executable(piszno_server server/main.cpp)
+target_link_libraries(piszno_server PRIVATE
+    piszno_net_server
+)
+target_compile_options(piszno_server PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+add_executable(piszno_client client/main.cpp)
+target_link_libraries(piszno_client PRIVATE
+    piszno_net_common
+    Threads::Threads
+)
+target_compile_options(piszno_client PRIVATE
+    -Wall -Wextra -Wpedantic
+)
